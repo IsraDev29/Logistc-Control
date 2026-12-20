@@ -1,0 +1,11 @@
+{
+  "routes": [
+    { "path": "/", "title": "Resumen operativo" },
+    { "path": "/asistencia", "title": "Asistencia" },
+    { "path": "/hino-flete", "title": "Hino-Flete" },
+    { "path": "/efectividad", "title": "Efectividad de entrega" },
+    { "path": "/catalogos", "title": "Catálogos" },
+    { "path": "/parametros", "title": "Parámetros" },
+    { "path": "/auditoria", "title": "Auditoría" }
+  ]
+}

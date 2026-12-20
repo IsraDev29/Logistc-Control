@@ -1,0 +1,606 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { TablePagination } from "@/components/TablePagination";
+import { trpc } from "@/lib/trpc";
+import { deriveAccountAndCd, deriveMonthFromIsoDate, formatMinutesToDuration, TRUCK_CAPACITIES } from "@shared/formulas";
+import {
+  Boxes,
+  Check,
+  CircleDollarSign,
+  Clock3,
+  Fuel,
+  Gauge,
+  PackageCheck,
+  Plus,
+  Pencil,
+  Route,
+  TrendingUp,
+  Truck,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+
+function fmtMoney(n: number | null | undefined) {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "—";
+  return `C$ ${n.toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function fmtPct(n: number | null | undefined) {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "—";
+  return `${(n * 100).toFixed(1)}%`;
+}
+
+export function HinoFleteView() {
+  const utils = trpc.useUtils();
+  const [filters, setFilters] = useState({ fromDate: "", toDate: "", search: "", city: "TODOS" });
+  const [printMode, setPrintMode] = useState(false);
+  const [page, setPage] = useState(0);
+  useEffect(() => setPage(0), [filters]);
+  const tripsQuery = trpc.hino.list.useQuery({ ...filters, fromDate: filters.fromDate || undefined, toDate: filters.toDate || undefined, take: printMode ? 10000 : 200, skip: printMode ? 0 : page * 200 });
+  const paramsQuery = trpc.parameters.list.useQuery();
+  const catalogQuery = trpc.catalogs.list.useQuery();
+  const createMutation = trpc.hino.create.useMutation({
+    onSuccess: () => {
+      utils.hino.list.invalidate();
+      utils.dashboard.summary.invalidate(); utils.dashboard.trends.invalidate();
+      setOpen(false);
+      setEditingId(null);
+    },
+  });
+  const updateMutation = trpc.hino.update.useMutation({ onSuccess: () => { utils.hino.list.invalidate(); utils.dashboard.summary.invalidate(); utils.dashboard.trends.invalidate(); setOpen(false); setEditingId(null); } });
+  const deleteMutation = trpc.hino.delete.useMutation({ onSuccess: () => { utils.hino.list.invalidate(); utils.dashboard.summary.invalidate(); utils.dashboard.trends.invalidate(); } });
+
+  const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [form, setForm] = useState({
+    date: "2026-12-18",
+    unitType: "Hino" as "Hino" | "Flete",
+    destination: "Cross Jinotega",
+    km: 132,
+    management: "Norte Cross Docking",
+    carrierName: "Rotador (DISMANA)",
+    projectedLiters: 50,
+    executedLiters: null as number | null,
+    projectedFreightCost: 5000,
+    executedFreightCost: 0,
+    invoiceNumber: "N/A",
+    status: "EJECUTADO" as "EJECUTADO" | "PROVISION",
+    observations: "",
+  });
+
+  const trips = tripsQuery.data ?? [];
+  useEffect(() => {
+    if (!printMode || !tripsQuery.data) return;
+    const timer = window.setTimeout(() => window.print(), 150);
+    const finish = () => setPrintMode(false);
+    window.addEventListener("afterprint", finish, { once: true });
+    return () => { window.clearTimeout(timer); window.removeEventListener("afterprint", finish); };
+  }, [printMode, tripsQuery.data]);
+  const catalogEntries = catalogQuery.data ?? [];
+  const managementEntries = catalogEntries.filter((entry) => entry.category === "management_account");
+  const destinations = catalogEntries.filter((entry) => entry.category === "destination");
+  const fuelPrice = paramsQuery.data?.find((p) => p.key === "precio_litro")?.value ?? 42.19;
+  const hinoYield = paramsQuery.data?.find((p) => p.key === "rendimiento_hino_flete")?.value ?? 15;
+  const previewExecutedLiters = form.unitType === "Hino"
+    ? Number(((form.km / hinoYield) * 3.7854).toFixed(4))
+    : Number((form.executedLiters ?? form.projectedLiters).toFixed(4));
+  const managementEntry = managementEntries.find((entry) => entry.name === form.management || entry.code === form.management);
+  const previewAccount = managementEntry
+    ? { cd: managementEntry.city ?? deriveAccountAndCd(form.management).cd, account: managementEntry.account ?? deriveAccountAndCd(form.management).account }
+    : deriveAccountAndCd(form.management);
+  const previewMonth = deriveMonthFromIsoDate(form.date);
+  const totalSavings = trips.reduce((s, t) => s + t.savings, 0);
+  const totalProjected = trips.reduce((s, t) => s + t.totalProjected, 0);
+  const totalExecuted = trips.reduce((s, t) => s + t.totalExecuted, 0);
+  const totalLiters = trips.reduce((s, t) => s + t.executedLiters, 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-[#102A43] p-6 text-white sm:flex-row sm:items-center sm:p-7">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#F2B134]">
+            Distribución · Fórmulas oficiales
+          </p>
+          <h2 className="mt-1 text-2xl font-extrabold">Distribución Hino-Flete</h2>
+          <p className="mt-2 max-w-2xl text-xs text-slate-300">
+            CPK = KM × 15.824 (Hino) o 0 (Flete) · Galones = KM / 15 · Lts = Gal × 3.7854 · Ahorro = Total Proy − CPK − Total Ejec · Mes derivado automáticamente de la fecha.
+          </p>
+        </div>
+        <Button
+          onClick={() => setOpen(true)}
+          className="rounded-xl bg-[#F2B134] px-4 py-5 text-xs font-bold text-[#102A43] hover:bg-[#e5a427]"
+        >
+          <Plus className="mr-1.5 h-4 w-4" /> Registrar viaje
+        </Button>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <Route className="h-5 w-5 text-[#2C7A9B]" />
+          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Viajes registrados</p>
+          <p className="mt-1 text-2xl font-extrabold text-[#102A43]">{trips.length}</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <CircleDollarSign className="h-5 w-5 text-emerald-600" />
+          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Ahorro neto</p>
+          <p className="mt-1 text-2xl font-extrabold text-emerald-700">{fmtMoney(totalSavings)}</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <Truck className="h-5 w-5 text-[#102A43]" />
+          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Proy vs Ejec</p>
+          <p className="mt-1 text-sm font-extrabold text-[#102A43]">
+            {fmtMoney(totalProjected)} / {fmtMoney(totalExecuted)}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <Fuel className="h-5 w-5 text-[#F2B134]" />
+          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Combustible ejec.</p>
+          <p className="mt-1 text-2xl font-extrabold text-[#102A43]">{totalLiters.toFixed(1)} L</p>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm print:hidden">
+        <label className="text-xs font-bold text-slate-500">Desde<input type="date" value={filters.fromDate} onChange={(e) => setFilters({ ...filters, fromDate: e.target.value })} className="mt-1 block h-9 rounded-lg border border-slate-200 px-2 text-[#102A43]" /></label>
+        <label className="text-xs font-bold text-slate-500">Hasta<input type="date" value={filters.toDate} onChange={(e) => setFilters({ ...filters, toDate: e.target.value })} className="mt-1 block h-9 rounded-lg border border-slate-200 px-2 text-[#102A43]" /></label>
+        <label className="text-xs font-bold text-slate-500">Nombre / destino<input value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} placeholder="Transportista o destino" className="mt-1 block h-9 rounded-lg border border-slate-200 px-3 text-[#102A43]" /></label>
+        <label className="text-xs font-bold text-slate-500">Ciudad<select value={filters.city} onChange={(e) => setFilters({ ...filters, city: e.target.value })} className="mt-1 block h-9 rounded-lg border border-slate-200 px-3 text-[#102A43]"><option>TODOS</option><option>MANAGUA</option><option>ESTELI</option></select></label>
+        <Button onClick={() => setPrintMode(true)} disabled={printMode} className="h-9 bg-[#102A43] text-xs">Exportar PDF del rango</Button>
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm print:border-0 print:p-0 print:shadow-none">
+        <p className="mb-3 hidden text-sm font-bold print:block">Reporte Hino-Flete · {filters.fromDate || "Inicio"} a {filters.toDate || "Hoy"} · Ciudad: {filters.city}</p>
+        {tripsQuery.isLoading && <p className="p-4 text-sm text-slate-500">Cargando viajes…</p>}
+        {tripsQuery.isError && <p className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">No se pudieron cargar los viajes. <button className="font-bold underline" onClick={() => tripsQuery.refetch()}>Reintentar</button></p>}
+        {!tripsQuery.isLoading && !tripsQuery.isError && trips.length === 0 && <p className="p-4 text-sm text-slate-500">No hay viajes para los filtros seleccionados.</p>}
+        <TablePagination page={page} onPageChange={setPage} hasNext={trips.length >= 200} loading={tripsQuery.isFetching} />
+        <div className="overflow-x-auto print:overflow-visible"><table className="w-full min-w-[1500px] text-left text-xs">
+          <thead>
+            <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <th className="px-3 py-3">Fecha</th>
+              <th className="px-3 py-3">Mes</th>
+              <th className="px-3 py-3">Ciudad</th>
+              <th className="px-3 py-3">Cuenta</th>
+              <th className="px-3 py-3">Unidad</th>
+              <th className="px-3 py-3">Destino</th>
+              <th className="px-3 py-3">KM</th>
+              <th className="px-3 py-3">CPK</th>
+              <th className="px-3 py-3">Combustible proy.</th>
+              <th className="px-3 py-3">Combustible ejec.</th>
+              <th className="px-3 py-3">Lts proy.</th>
+              <th className="px-3 py-3">Lts ejec.</th>
+              <th className="px-3 py-3">Total Proy</th>
+              <th className="px-3 py-3">Total Ejec</th>
+              <th className="px-3 py-3">Ahorro</th>
+              <th className="px-3 py-3">Estado</th>
+              <th className="px-3 py-3">Acciones</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {trips.map((t) => (
+              <tr key={t.id} className="hover:bg-slate-50">
+                <td className="px-3 py-3">
+                  <p className="font-bold text-[#102A43]">{t.date}</p>
+                </td>
+                <td className="px-3 py-3 font-semibold">{t.month}</td>
+                <td className="px-3 py-3 font-semibold">{t.cd}</td>
+                <td className="px-3 py-3 font-mono">{t.account}</td>
+                <td className="px-3 py-3 font-semibold">{t.unitType}</td>
+                <td className="px-3 py-3">
+                  <p className="font-semibold text-[#102A43]">{t.destination}</p>
+                  <p className="text-[10px] text-slate-400">{t.management}</p>
+                </td>
+                <td className="px-3 py-3 font-semibold">{t.km}</td>
+                <td className="px-3 py-3">{fmtMoney(t.cpk)}</td>
+                <td className="px-3 py-3">{fmtMoney(t.projectedFuelCost)}</td>
+                <td className="px-3 py-3">{fmtMoney(t.executedFuelCost)}</td>
+                <td className="px-3 py-3">{t.projectedLiters.toFixed(2)} L</td>
+                <td className="px-3 py-3">{t.executedLiters.toFixed(2)} L</td>
+                <td className="px-3 py-3">{fmtMoney(t.totalProjected)}</td>
+                <td className="px-3 py-3">{fmtMoney(t.totalExecuted)}</td>
+                <td className={`px-3 py-3 font-bold ${t.savings >= 0 ? "text-emerald-700" : "text-rose-600"}`}>
+                  {fmtMoney(t.savings)}
+                </td>
+                <td className="px-3 py-3">
+                  <Badge className={t.status === "EJECUTADO" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}>
+                    {t.status}
+                  </Badge>
+                </td>
+                <td className="whitespace-nowrap px-3 py-3"><button title="Corregir viaje" className="mr-2 rounded p-1 text-sky-700 hover:bg-sky-50" onClick={() => { setEditingId(t.id); setForm({ date: t.date, unitType: t.unitType as "Hino" | "Flete", destination: t.destination, km: t.km, management: t.management, carrierName: t.carrierName, projectedLiters: t.projectedLiters, executedLiters: t.executedLiters, projectedFreightCost: t.projectedFreightCost, executedFreightCost: t.executedFreightCost, invoiceNumber: t.invoiceNumber ?? "N/A", status: t.status as "EJECUTADO" | "PROVISION", observations: t.observations ?? "" }); setOpen(true); }}><Pencil className="h-4 w-4" /></button><button title="Eliminar viaje" className="rounded p-1 text-rose-700 hover:bg-rose-50" onClick={() => { if (confirm(`¿Eliminar el viaje ${t.destination} del ${t.date}?`)) deleteMutation.mutate({ id: t.id }); }}><Trash2 className="h-4 w-4" /></button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      </div>
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#102A43]/55 p-4 backdrop-blur-sm">
+          <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-extrabold text-[#102A43]">{editingId ? "Corregir viaje Hino-Flete" : "Registrar viaje Hino-Flete"}</h3>
+              <button onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 text-xs">
+              <label className="font-bold text-slate-500">
+                Fecha
+                <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+              </label>
+              <label className="font-bold text-slate-500">
+                Unidad
+                <select value={form.unitType} onChange={(e) => setForm({ ...form, unitType: e.target.value as "Hino" | "Flete" })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]">
+                  <option value="Hino">Hino (flota propia)</option>
+                  <option value="Flete">Flete (externo)</option>
+                </select>
+              </label>
+              <label className="font-bold text-slate-500">
+                Destino
+                <input list="hino-destinations" value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+                <datalist id="hino-destinations">{destinations.map((entry) => <option key={entry.id} value={entry.name}>{entry.code}</option>)}</datalist>
+              </label>
+              <label className="font-bold text-slate-500">
+                Kilómetros (KM)
+                <input type="number" value={form.km} onChange={(e) => setForm({ ...form, km: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+              </label>
+              <label className="font-bold text-slate-500">
+                Gestión
+                <select value={form.management} onChange={(e) => setForm({ ...form, management: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]">
+                  {managementEntries.length ? managementEntries.map((entry) => <option key={entry.id} value={entry.name}>{entry.name}</option>) : <><option>Norte Cross Docking</option><option>Cross Docking</option><option>Operador Independiente</option><option>Centralizado</option></>}
+                </select>
+              </label>
+              <label className="font-bold text-slate-500">
+                Estado
+                <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as "EJECUTADO" | "PROVISION" })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]">
+                  <option value="EJECUTADO">EJECUTADO</option>
+                  <option value="PROVISION">PROVISION</option>
+                </select>
+              </label>
+              <label className="font-bold text-slate-500">
+                Litros proyectados
+                <input type="number" value={form.projectedLiters} onChange={(e) => setForm({ ...form, projectedLiters: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+              </label>
+              <label className="font-bold text-slate-500">
+                Flete proyectado (C$)
+                <input type="number" value={form.projectedFreightCost} onChange={(e) => setForm({ ...form, projectedFreightCost: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+              </label>
+              <label className="font-bold text-slate-500 sm:col-span-2">
+                Flete ejecutado (C$)
+                <input type="number" value={form.executedFreightCost} onChange={(e) => setForm({ ...form, executedFreightCost: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+              </label>
+              <label className="font-bold text-slate-500">{form.unitType === "Hino" ? "Litros ejecutados (por KM)" : "Litros ejecutados"}<input type="number" min="0" step="any" readOnly={form.unitType === "Hino"} value={form.unitType === "Hino" ? previewExecutedLiters : form.executedLiters ?? ""} onChange={(e) => setForm({ ...form, executedLiters: e.target.value === "" ? null : Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43] read-only:bg-slate-100" /></label>
+              <label className="font-bold text-slate-500">Transportista<input value={form.carrierName} onChange={(e) => setForm({ ...form, carrierName: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+              <label className="font-bold text-slate-500">Factura<input value={form.invoiceNumber} onChange={(e) => setForm({ ...form, invoiceNumber: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+              <label className="font-bold text-slate-500 sm:col-span-2">Observaciones<input value={form.observations} onChange={(e) => setForm({ ...form, observations: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+            </div>
+            <div className="mt-4 grid gap-2 rounded-xl bg-[#F6F8FA] p-3 text-xs sm:grid-cols-3">
+              <p>Mes: <b>{previewMonth}</b></p><p>Ciudad: <b>{previewAccount.cd}</b></p><p>Cuenta: <b>{previewAccount.account}</b></p>
+              <p>Combustible proyectado: <b>{fmtMoney(form.projectedLiters * fuelPrice)}</b></p><p>Combustible ejecutado: <b>{fmtMoney(previewExecutedLiters * fuelPrice)}</b></p><p>Precio/litro: <b>{fmtMoney(fuelPrice)}</b></p>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => { setOpen(false); setEditingId(null); }}>Cancelar</Button>
+              <Button onClick={() => editingId ? updateMutation.mutate({ ...form, id: editingId }) : createMutation.mutate(form)} disabled={createMutation.isPending || updateMutation.isPending} className="bg-[#102A43] hover:bg-[#183B5A]">
+                <Check className="mr-1.5 h-4 w-4" /> {editingId ? "Guardar corrección" : "Guardar viaje"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function EfectividadView() {
+  const utils = trpc.useUtils();
+  const catalogQuery = trpc.catalogs.list.useQuery();
+  const [filters, setFilters] = useState({ fromDate: "", toDate: "", search: "" });
+  const [printMode, setPrintMode] = useState(false);
+  const [page, setPage] = useState(0);
+  useEffect(() => setPage(0), [filters]);
+  const routesQuery = trpc.delivery.list.useQuery({ ...filters, fromDate: filters.fromDate || undefined, toDate: filters.toDate || undefined, take: printMode ? 10000 : 200, skip: printMode ? 0 : page * 200 });
+  const channelsQuery = trpc.delivery.kpisByChannel.useQuery();
+  const summaryQuery = trpc.dashboard.summary.useQuery();
+  const createMutation = trpc.delivery.create.useMutation({
+    onSuccess: () => {
+      utils.delivery.list.invalidate();
+      utils.delivery.kpisByChannel.invalidate();
+      utils.dashboard.summary.invalidate(); utils.dashboard.trends.invalidate();
+      setOpen(false);
+      setEditingId(null);
+    },
+  });
+  const updateMutation = trpc.delivery.update.useMutation({ onSuccess: () => { utils.delivery.list.invalidate(); utils.delivery.kpisByChannel.invalidate(); utils.dashboard.summary.invalidate(); utils.dashboard.trends.invalidate(); setOpen(false); setEditingId(null); } });
+  const deleteMutation = trpc.delivery.delete.useMutation({ onSuccess: () => { utils.delivery.list.invalidate(); utils.delivery.kpisByChannel.invalidate(); utils.dashboard.summary.invalidate(); utils.dashboard.trends.invalidate(); } });
+
+  const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingGroup, setEditingGroup] = useState(false);
+  const [form, setForm] = useState({
+    date: "2026-12-18",
+    cd: "DISMANA",
+    deliveryGroup: "Jimy",
+    driverCount: 1,
+    assistantCount: 2,
+    truckType: "HINO" as "HINO" | "ISUZU" | "JAC" | "FLETE" | "FURGON",
+    capacity: 350000,
+    unitCapacity: 350000,
+    sharedWithId: undefined as number | undefined,
+    hhRoute: "MANMR12",
+    channel: "MAYOREO",
+    invoicedPresale: 185000,
+    presaleCode: "MANMP02",
+    destination: "RUTA 1 - MP02",
+    clientsCount: 10,
+    routeStart: "05:50",
+    routeEnd: "16:30",
+    km: 120,
+    externalFreightCost: 0,
+    returnAmount: 500,
+    returnReasonCode: "CO02",
+    returnConcept: "Cliente Reduce Pedido",
+    returnArea: "Comercial",
+    completeDeliveries: 9,
+  });
+  const sharedCandidates = trpc.delivery.list.useQuery({ fromDate: form.date, toDate: form.date, take: 1000 }, { enabled: open && !editingGroup });
+  const candidates = (sharedCandidates.data ?? []).filter((row) => row.id !== editingId && row.cd === form.cd && row.truckType === form.truckType && !row.capacityGroupId);
+
+  const kpis = summaryQuery.data?.delivery;
+  const routes = routesQuery.data ?? [];
+  useEffect(() => {
+    if (!printMode || !routesQuery.data) return;
+    const timer = window.setTimeout(() => window.print(), 150);
+    const finish = () => setPrintMode(false);
+    window.addEventListener("afterprint", finish, { once: true });
+    return () => { window.clearTimeout(timer); window.removeEventListener("afterprint", finish); };
+  }, [printMode, routesQuery.data]);
+  const channels = channelsQuery.data ?? [];
+  const catalogEntries = catalogQuery.data ?? [];
+  const unitEntries = catalogEntries.filter((entry) => entry.category === "unit");
+  const destinationEntries = catalogEntries.filter((entry) => entry.category === "destination");
+  const returnReasonEntries = catalogEntries.filter((entry) => entry.category === "return_reason");
+
+  const kpiCards = [
+    { label: "Efectividad de Entrega", value: fmtPct(kpis?.effectiveness), note: "(Preventa - Dev) / Preventa", icon: PackageCheck },
+    { label: "% Capacidad (TruckFill)", value: fmtPct(kpis?.truckFill), note: "Preventa / Capacidad camión", icon: Gauge },
+    { label: "OTIF", value: fmtPct(kpis?.otif), note: "Entregas completas / Clientes", icon: Check },
+    { label: "Rentabilidad / KM", value: fmtMoney(kpis?.profitabilityPerKm), note: "Ingreso/KM − Costo/KM", icon: TrendingUp },
+    { label: "Costo Total de Ruta", value: fmtMoney(kpis?.totalRouteCost), note: "CPK + Comb + Salario + Viát + HE", icon: CircleDollarSign },
+    { label: "Costo por Envío", value: fmtMoney(kpis?.costPerDelivery), note: "Costo Total / Clientes", icon: Truck },
+    { label: "Costo / KM vs Ingreso / KM", value: `${fmtMoney(kpis?.costPerKm)} / ${fmtMoney(kpis?.revenuePerKm)}`, note: "Eficiencia por kilómetro", icon: Route },
+    { label: "Despacho de Cajas / Costo Caja", value: `${(kpis?.totalBoxes ?? 0).toFixed(1)} cj · ${fmtMoney(kpis?.costPerBox)}`, note: "Base C$ 1,600 / caja", icon: Boxes },
+    { label: "Tiempo x Entrega", value: kpis?.timePerDelivery ? `${kpis.timePerDelivery.toFixed(0)} min` : "—", note: "Promedio por cliente visitado", icon: Clock3 },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-[#102A43] p-6 text-white sm:flex-row sm:items-center sm:p-7">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#F2B134]">
+            KPIs de Efectividad · Hoja INFO & Resumen Canales
+          </p>
+          <h2 className="mt-1 text-2xl font-extrabold">Efectividad de entrega y rentabilidad</h2>
+          <p className="mt-2 max-w-2xl text-xs text-slate-300">
+            Incluye corrección de FLETE/FURGON (sin CPK HINO), viáticos (&lt;= 06:00 / &gt;= 18:00), protección contra división por cero y cálculo ponderado por canal.
+          </p>
+        </div>
+        <Button
+          onClick={() => { setEditingId(null); setEditingGroup(false); setForm((current) => ({ ...current, sharedWithId: undefined, capacity: current.unitCapacity, driverCount: 1, assistantCount: 2 })); setOpen(true); }}
+          className="rounded-xl bg-[#F2B134] px-4 py-5 text-xs font-bold text-[#102A43] hover:bg-[#e5a427]"
+        >
+          <Plus className="mr-1.5 h-4 w-4" /> Registrar ruta
+        </Button>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {kpiCards.map(({ label, value, note, icon: Icon }) => (
+          <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{label}</p>
+              <Icon className="h-4 w-4 text-[#2C7A9B]" />
+            </div>
+            <p className="mt-2 text-2xl font-extrabold text-[#102A43]">{value}</p>
+            <p className="mt-1 text-[11px] text-slate-500">{note}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h3 className="text-sm font-extrabold uppercase tracking-wider text-[#102A43]">
+          Comparativo ponderado por canal (Resumen Canales)
+        </h3>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[780px] text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <th className="px-3 py-2.5">Canal</th>
+                <th className="px-3 py-2.5">Viajes</th>
+                <th className="px-3 py-2.5">TruckFill</th>
+                <th className="px-3 py-2.5">Ventas</th>
+                <th className="px-3 py-2.5">Devoluciones</th>
+                <th className="px-3 py-2.5">% Dev</th>
+                <th className="px-3 py-2.5">Efectividad</th>
+                <th className="px-3 py-2.5">OTIF</th>
+                <th className="px-3 py-2.5">Costo x Envío</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {channels.map((c) => (
+                <tr key={c.channel}>
+                  <td className="px-3 py-3 font-bold text-[#102A43]">{c.channel}</td>
+                  <td className="px-3 py-3">{c.trips}</td>
+                  <td className="px-3 py-3 font-semibold">{fmtPct(c.truckFill)}</td>
+                  <td className="px-3 py-3">{fmtMoney(c.sales)}</td>
+                  <td className="px-3 py-3 text-rose-600">{fmtMoney(c.returns)}</td>
+                  <td className="px-3 py-3">{fmtPct(c.returnPct)}</td>
+                  <td className="px-3 py-3 font-bold text-emerald-700">{fmtPct(c.effectiveness)}</td>
+                  <td className="px-3 py-3 font-bold">{fmtPct(c.otif)}</td>
+                  <td className="px-3 py-3">{fmtMoney(c.costPerDelivery)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm print:hidden">
+        <label className="text-xs font-bold text-slate-500">Desde<input type="date" value={filters.fromDate} onChange={(e) => setFilters({ ...filters, fromDate: e.target.value })} className="mt-1 block h-9 rounded-lg border border-slate-200 px-2 text-[#102A43]" /></label>
+        <label className="text-xs font-bold text-slate-500">Hasta<input type="date" value={filters.toDate} onChange={(e) => setFilters({ ...filters, toDate: e.target.value })} className="mt-1 block h-9 rounded-lg border border-slate-200 px-2 text-[#102A43]" /></label>
+        <label className="text-xs font-bold text-slate-500">Nombre / ruta / destino<input value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} className="mt-1 block h-9 rounded-lg border border-slate-200 px-3 text-[#102A43]" /></label>
+        <Button onClick={() => setPrintMode(true)} disabled={printMode} className="h-9 bg-[#102A43] text-xs">Exportar PDF del rango</Button>
+      </div>
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm print:border-0 print:p-0 print:shadow-none">
+        <p className="mb-3 hidden text-sm font-bold print:block">Reporte de efectividad · {filters.fromDate || "Inicio"} a {filters.toDate || "Hoy"}</p>
+        {routesQuery.isLoading && <p className="p-4 text-sm text-slate-500">Cargando rutas…</p>}
+        {routesQuery.isError && <p className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">No se pudieron cargar las rutas. <button className="font-bold underline" onClick={() => routesQuery.refetch()}>Reintentar</button></p>}
+        {!routesQuery.isLoading && !routesQuery.isError && routes.length === 0 && <p className="p-4 text-sm text-slate-500">No hay rutas para los filtros seleccionados.</p>}
+        <TablePagination page={page} onPageChange={setPage} hasNext={routes.length >= 200} loading={routesQuery.isFetching} />
+        <div className="overflow-x-auto print:overflow-visible"><table className="w-full min-w-[1900px] text-left text-xs">
+          <thead>
+            <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <th className="px-3 py-3">Fecha / Sem</th>
+              <th className="px-3 py-3">CD / Canal</th>
+              <th className="px-3 py-3">Unidad</th>
+              <th className="px-3 py-3">N.º / código de HH</th>
+              <th className="px-3 py-3">Destino</th>
+              <th className="px-3 py-3">Código preventa</th>
+              <th className="px-3 py-3">Tiempo total</th>
+              <th className="px-3 py-3">KM</th>
+              <th className="px-3 py-3">Litros / KM</th>
+              <th className="px-3 py-3">Costo CPK / flete</th>
+              <th className="px-3 py-3">Viáticos D / C</th>
+              <th className="px-3 py-3">Horas extra</th>
+              <th className="px-3 py-3">Preventa Fact.</th>
+              <th className="px-3 py-3">Devolución</th>
+              <th className="px-3 py-3">Efectiv. / OTIF / Cap.</th>
+              <th className="px-3 py-3">Costo Ruta</th>
+              <th className="px-3 py-3">Rentab./KM</th>
+              <th className="px-3 py-3">Estado</th>
+              <th className="px-3 py-3">Acciones</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {routes.map((r) => (
+              <tr key={r.id} className="hover:bg-slate-50">
+                <td className="px-3 py-3">
+                  <p className="font-bold text-[#102A43]">{r.date}</p>
+                  <p className="text-[10px] text-slate-400">Sem {r.week}</p>
+                </td>
+                <td className="px-3 py-3">
+                  <p className="font-semibold">{r.cd}</p>
+                  <p className="text-[10px] text-slate-400">{r.channel}</p>
+                </td>
+                <td className="px-3 py-3 font-semibold text-[#102A43]">{r.truckType} · {r.deliveryGroup}<p className="text-[10px] text-slate-500">{fmtMoney(r.capacity)}{r.capacityGroupId ? " · Compartida" : ""}</p><p className="text-[10px] text-slate-500">{r.driverCount} conductor(es) · {r.assistantCount} auxiliar(es)</p></td>
+                <td className="px-3 py-3 font-bold text-[#102A43]">{r.hhRoute}</td>
+                <td className="px-3 py-3">{r.destination}</td>
+                <td className="px-3 py-3 font-mono">{r.presaleCode}</td>
+                <td className="px-3 py-3">{formatMinutesToDuration(r.totalMinutes)}</td>
+                <td className="px-3 py-3">{r.km.toLocaleString("es-NI")}</td>
+                <td className="px-3 py-3">{r.litersPerKm.toFixed(4)} L/km</td>
+                <td className="px-3 py-3">{fmtMoney(r.cpkFreightCost)}</td>
+                <td className="px-3 py-3"><p>D {fmtMoney(r.breakfastAllowance)}</p><p>C {fmtMoney(r.dinnerAllowance)}</p></td>
+                <td className="px-3 py-3"><p>{formatMinutesToDuration(r.overtimeMinutes)}</p><p className="text-[10px] text-slate-500">{fmtMoney(r.overtimeCost)}</p></td>
+                <td className="px-3 py-3 font-semibold">{fmtMoney(r.invoicedPresale)}</td>
+                <td className="px-3 py-3">
+                  <p className="font-semibold text-rose-600">{fmtMoney(r.returnAmount)}</p>
+                  <p className="text-[10px] text-slate-400">{r.returnReasonCode} · {r.returnConcept}</p>
+                </td>
+                <td className="px-3 py-3">
+                  <span className="font-bold text-emerald-700">{fmtPct(r.deliveryEffectiveness)}</span> ·{" "}
+                  <span>{fmtPct(r.otif)}</span> ·{" "}
+                  <span className="text-slate-500">{fmtPct(r.capacityPct)}</span>
+                </td>
+                <td className="px-3 py-3 font-semibold">{fmtMoney(r.totalRouteCost)}</td>
+                <td className="px-3 py-3 font-bold text-[#2C7A9B]">{fmtMoney(r.profitabilityPerKm)}</td>
+                <td className="px-3 py-3">
+                  <Badge className="bg-slate-100 text-[#102A43]">{r.profitabilityStatus || "SIN KM"}</Badge>
+                </td>
+                <td className="whitespace-nowrap px-3 py-3"><button title="Corregir ruta" className="mr-2 rounded p-1 text-sky-700 hover:bg-sky-50" onClick={() => { setEditingId(r.id); setEditingGroup(Boolean(r.capacityGroupId)); setForm({ date: r.date, cd: r.cd, deliveryGroup: r.deliveryGroup, driverCount: r.driverCount, assistantCount: r.assistantCount, truckType: r.truckType as typeof form.truckType, capacity: r.capacity, unitCapacity: r.unitCapacity ?? r.capacity, sharedWithId: undefined, hhRoute: r.hhRoute, channel: r.channel, invoicedPresale: r.invoicedPresale, presaleCode: r.presaleCode, destination: r.destination, clientsCount: r.clientsCount, routeStart: r.routeStart ?? "", routeEnd: r.routeEnd ?? "", km: r.km, externalFreightCost: ["FLETE", "FURGON"].includes(r.truckType) ? r.cpkFreightCost : 0, returnAmount: r.returnAmount, returnReasonCode: r.returnReasonCode, returnConcept: r.returnConcept, returnArea: r.returnArea, completeDeliveries: r.completeDeliveries }); setOpen(true); }}><Pencil className="h-4 w-4" /></button><button title="Eliminar ruta" className="rounded p-1 text-rose-700 hover:bg-rose-50" onClick={() => { if (confirm(`¿Eliminar la ruta ${r.destination} del ${r.date}?`)) deleteMutation.mutate({ id: r.id }); }}><Trash2 className="h-4 w-4" /></button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      </div>
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#102A43]/55 p-4 backdrop-blur-sm">
+          <div className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-extrabold text-[#102A43]">{editingId ? "Corregir ruta de efectividad" : "Registrar ruta de efectividad"}</h3>
+              <button onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3 text-xs">
+              <label className="font-bold text-slate-500">
+                Fecha
+                <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+              </label>
+              <label className="font-bold text-slate-500">Centro de distribución<input value={form.cd} onChange={(e) => setForm({ ...form, cd: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+              <label className="font-bold text-slate-500">Grupo de reparto<input value={form.deliveryGroup} onChange={(e) => setForm({ ...form, deliveryGroup: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+              <label className="font-bold text-slate-500">
+                Canal
+                <select value={form.channel} onChange={(e) => setForm({ ...form, channel: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]">
+                  <option>MAYOREO</option>
+                  <option>MODERNO</option>
+                  <option>OPERADORES</option>
+                </select>
+              </label>
+              <label className="font-bold text-slate-500">
+                Camión
+                <select value={form.truckType} onChange={(e) => { const truckType = e.target.value as typeof form.truckType; const capacity = TRUCK_CAPACITIES[truckType] ?? 350000; setForm({ ...form, truckType, capacity, unitCapacity: capacity, sharedWithId: undefined }); }} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]">
+                  {(unitEntries.length ? unitEntries.map((entry) => entry.code.toUpperCase()) : ["HINO", "ISUZU", "JAC", "FLETE", "FURGON"]).map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                </select>
+              </label>
+              {!editingGroup && <label className="font-bold text-slate-500">Compartir unidad con otra ruta<select value={form.sharedWithId ?? ""} onChange={(e) => { const linked = candidates.find((row) => row.id === Number(e.target.value)); const unitCapacity = linked?.unitCapacity ?? linked?.capacity ?? form.unitCapacity; setForm({ ...form, sharedWithId: linked?.id, unitCapacity, capacity: linked ? unitCapacity / 2 : unitCapacity, ...(linked ? { driverCount: 0, assistantCount: 0 } : { driverCount: 1, assistantCount: 2 }) }); }} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]"><option value="">Unidad independiente</option>{candidates.map((row) => <option key={row.id} value={row.id}>{row.deliveryGroup} · {row.channel} · {row.hhRoute}</option>)}</select></label>}
+              <label className="font-bold text-slate-500">Capacidad real de la unidad (C$)<input type="number" min="1" value={form.unitCapacity} onChange={(e) => { const unitCapacity = Number(e.target.value); setForm({ ...form, unitCapacity, capacity: form.sharedWithId || editingGroup ? Math.min(form.capacity, unitCapacity) : unitCapacity }); }} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+              {(form.sharedWithId || editingGroup || (editingId && form.capacity !== form.unitCapacity)) && <label className="font-bold text-slate-500">Capacidad de este canal (C$)<input type="number" min="0" max={form.unitCapacity} value={form.capacity} onChange={(e) => setForm({ ...form, capacity: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /><span className="mt-1 block text-xs text-slate-500">{form.sharedWithId || editingGroup ? `El otro canal recibe C$ ${(form.unitCapacity - form.capacity).toLocaleString("es-NI")}.` : "Capacidad histórica sin una segunda ruta vinculada."}</span></label>}
+              <label className="font-bold text-slate-500">
+                Preventa facturada (C$)
+                <input type="number" value={form.invoicedPresale} onChange={(e) => setForm({ ...form, invoicedPresale: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+              </label>
+              <label className="font-bold text-slate-500">
+                Devolución (C$)
+                <input type="number" value={form.returnAmount} onChange={(e) => setForm({ ...form, returnAmount: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+              </label>
+              <label className="font-bold text-slate-500">
+                KM recorridos
+                <input type="number" value={form.km} onChange={(e) => setForm({ ...form, km: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+              </label>
+              <label className="font-bold text-slate-500">
+                Clientes
+                <input type="number" value={form.clientsCount} onChange={(e) => setForm({ ...form, clientsCount: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+              </label>
+              <label className="font-bold text-slate-500">
+                Entregas completas
+                <input type="number" value={form.completeDeliveries} onChange={(e) => setForm({ ...form, completeDeliveries: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+              </label>
+              <label className="font-bold text-slate-500">Destino del catálogo<select value="" onChange={(e) => { const entry = destinationEntries.find((item) => item.code === e.target.value); if (!entry) return; const route = /^([A-Z0-9]+)-R\d+$/.exec(entry.code); setForm({ ...form, destination: entry.name, ...(route ? { presaleCode: route[1] } : {}) }); }} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]"><option value="">Seleccionar destino</option>{destinationEntries.map((entry) => <option key={entry.id} value={entry.code}>{entry.code} · {entry.name}</option>)}</select></label><label className="font-bold text-slate-500">Destino<input value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+              <label className="font-bold text-slate-500">Código de HH<input value={form.hhRoute} onChange={(e) => setForm({ ...form, hhRoute: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+              <label className="font-bold text-slate-500">Código de preventa<input value={form.presaleCode} onChange={(e) => setForm({ ...form, presaleCode: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+              <label className="font-bold text-slate-500">Conductores<input type="number" min="0" disabled={Boolean(form.sharedWithId)} value={form.sharedWithId ? 0 : form.driverCount} onChange={(e) => setForm({ ...form, driverCount: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+              <label className="font-bold text-slate-500">Auxiliares<input type="number" min="0" disabled={Boolean(form.sharedWithId)} value={form.sharedWithId ? 0 : form.assistantCount} onChange={(e) => setForm({ ...form, assistantCount: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+              <label className="font-bold text-slate-500">Código motivo devolución<input list="return-reasons" value={form.returnReasonCode} onChange={(e) => { const entry = returnReasonEntries.find((item) => item.code === e.target.value); setForm({ ...form, returnReasonCode: e.target.value, ...(entry ? { returnConcept: entry.name, returnArea: entry.description ?? form.returnArea } : {}) }); }} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /><datalist id="return-reasons">{returnReasonEntries.map((entry) => <option key={entry.id} value={entry.code}>{entry.name}</option>)}</datalist></label>
+              <label className="font-bold text-slate-500">Concepto devolución<input value={form.returnConcept} onChange={(e) => setForm({ ...form, returnConcept: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+              <label className="font-bold text-slate-500">Área de devolución<input value={form.returnArea} onChange={(e) => setForm({ ...form, returnArea: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+              {(["FLETE", "FURGON"].includes(form.truckType)) && <label className="font-bold text-slate-500">Costo de flete externo<input type="number" min="0" value={form.externalFreightCost} onChange={(e) => setForm({ ...form, externalFreightCost: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>}
+              <label className="font-bold text-slate-500 sm:col-span-2">
+                Inicio / Fin ruta
+                <div className="mt-1 grid grid-cols-2 gap-2">
+                  <input type="time" value={form.routeStart} onChange={(e) => setForm({ ...form, routeStart: e.target.value })} className="h-10 w-full rounded-xl border border-slate-200 px-2 text-[#102A43]" />
+                  <input type="time" value={form.routeEnd} onChange={(e) => setForm({ ...form, routeEnd: e.target.value })} className="h-10 w-full rounded-xl border border-slate-200 px-2 text-[#102A43]" />
+                </div>
+              </label>
+            </div>
+            {(createMutation.error || updateMutation.error) && <p className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{createMutation.error?.message ?? updateMutation.error?.message}</p>}
+            <div className="mt-5 flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => { setOpen(false); setEditingId(null); }}>Cancelar</Button>
+              <Button onClick={() => editingId ? updateMutation.mutate({ ...form, id: editingId }) : createMutation.mutate(form)} disabled={createMutation.isPending || updateMutation.isPending} className="bg-[#102A43] hover:bg-[#183B5A]">
+                <Check className="mr-1.5 h-4 w-4" /> {editingId ? "Guardar corrección" : "Guardar ruta"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

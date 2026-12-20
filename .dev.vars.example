@@ -1,0 +1,15 @@
+# Copy this file to .dev.vars for `pnpm cf:dev` and fill in your own values.
+DATABASE_URL="postgresql://USER:PASSWORD@HOST/neondb?sslmode=require"
+JWT_SECRET="replace-with-a-random-secret-of-at-least-32-characters"
+GOOGLE_CLIENT_ID="your-google-oauth-client-id"
+GEMINI_API_KEY=""
+
+# Optional: map display settings
+MAPS_BROWSER_KEY=""
+MAPS_PROXY_URL=""
+
+# Optional integrations
+BREVO_API_KEY=""
+BREVO_SENDER_EMAIL=""
+INTEGRATION_API_URL=""
+INTEGRATION_API_KEY=""

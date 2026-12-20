@@ -1,0 +1,486 @@
+/**
+ * Motor oficial de fórmulas de Logistics Control.
+ * Fiel a los 5 libros Excel operativos con correcciones de bugs críticos
+ * (sin divisiones por cero, sin HE negativas, viáticos <= 06:00 y >= 18:00,
+ * FLETE/FURGON con CPK=0, MES derivado de FECHA, etc.).
+ */
+
+export const LITERS_PER_GALLON = 3.7854;
+
+export interface FormulaParams {
+  baseJourneyMinutes: number; // 540 (9h)
+  overtimeHourlyRate: number; // 47.08 C$/h (Asistencia)
+  routeOvertimeHourlyRate: number; // 84.0 C$/h (Efectividad auxiliares)
+  breakfastCutoffMinutes: number; // 360 (06:00) -> entrada <= 06:00
+  dinnerCutoffMinutes: number; // 1080 (18:00) -> salida >= 18:00
+  mealAllowanceAmount: number; // 90 C$ por comida
+  dailyRouteSalary: number; // 378 C$/día
+  fuelPricePerLiter: number; // 42.19 C$/L
+  hinoYieldKmPerGallon: number; // 15 km/gal
+  deliveryYieldKmPerGallon: number; // 13 km/gal
+  cpkHino: number; // 15.824
+  cpkIsuzu: number; // 5.859
+  cpkJac: number; // 5.859
+  avgBoxPrice: number; // 1600 C$/caja
+}
+
+export const DEFAULT_FORMULA_PARAMS: FormulaParams = {
+  baseJourneyMinutes: 540,
+  overtimeHourlyRate: 47.08,
+  routeOvertimeHourlyRate: 84,
+  breakfastCutoffMinutes: 6 * 60,
+  dinnerCutoffMinutes: 18 * 60,
+  mealAllowanceAmount: 90,
+  dailyRouteSalary: 378,
+  fuelPricePerLiter: 42.19,
+  hinoYieldKmPerGallon: 15,
+  deliveryYieldKmPerGallon: 13,
+  cpkHino: 15.824,
+  cpkIsuzu: 5.859,
+  cpkJac: 5.859,
+  avgBoxPrice: 1600,
+};
+
+export function safeDivide(numerator: number, denominator: number): number | null {
+  if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator === 0) {
+    return null;
+  }
+  return numerator / denominator;
+}
+
+export function round2(val: number): number {
+  return Math.round((val + Number.EPSILON) * 100) / 100;
+}
+
+export function round4(val: number): number {
+  return Math.round((val + Number.EPSILON) * 10000) / 10000;
+}
+
+/**
+ * Parsea "HH:mm" estricto (evita errores de digitación como "16.28").
+ */
+export function parseTimeToMinutes(value: string | null | undefined): number | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(trimmed);
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+export function formatMinutesToDuration(totalMinutes: number | null | undefined): string {
+  if (totalMinutes === null || totalMinutes === undefined || !Number.isFinite(totalMinutes)) {
+    return "—";
+  }
+  const safe = Math.max(0, Math.round(totalMinutes));
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  return `${h}:${String(m).padStart(2, "0")}`;
+}
+
+export interface AttendanceInput {
+  entryTime?: string | null;
+  exitTime?: string | null;
+  entryDate?: string | null;
+  exitDate?: string | null;
+  shift?: "DIURNO" | "NOCTURNO";
+  allowOvernight?: boolean;
+}
+
+export interface AttendanceComputed {
+  workedMinutes: number | null;
+  baseMinutes: number;
+  overtimeMinutes: number;
+  breakfastAllowance: boolean;
+  dinnerAllowance: boolean;
+  overtimeCost: number;
+  status: "COMPLETO" | "EN_CURSO" | "AUSENTE" | "REVISION";
+  warning: string | null;
+}
+
+/**
+ * Calcula asistencia diaria fiel a Excel pero corrigiendo:
+ * - Salida vacía => EN_CURSO (no genera horas negativas ni cena)
+ * - H. EXT = max(0, H.LAB - H.DIA) (sin negativos como ocurría en Estelí)
+ * - Viáticos: entrada <= 06:00 (desayuno) y salida >= 18:00 (cena)
+ */
+export function calculateAttendance(
+  input: AttendanceInput,
+  params: FormulaParams = DEFAULT_FORMULA_PARAMS
+): AttendanceComputed {
+  const entryMin = parseTimeToMinutes(input.entryTime);
+  const exitMin = parseTimeToMinutes(input.exitTime);
+  const baseMinutes = params.baseJourneyMinutes;
+
+  if (entryMin === null && exitMin === null) {
+    return {
+      workedMinutes: 0,
+      baseMinutes,
+      overtimeMinutes: 0,
+      breakfastAllowance: false,
+      dinnerAllowance: false,
+      overtimeCost: 0,
+      status: "AUSENTE",
+      warning: null,
+    };
+  }
+
+  if (entryMin === 0 && exitMin === 0) {
+    return {
+      workedMinutes: 0,
+      baseMinutes,
+      overtimeMinutes: 0,
+      breakfastAllowance: false,
+      dinnerAllowance: false,
+      overtimeCost: 0,
+      status: "AUSENTE",
+      warning: null,
+    };
+  }
+
+  // Si falta entrada o salida, la jornada está en curso y no se asigna cena ni HE
+  if (entryMin === null || exitMin === null) {
+    const breakfastAllowance =
+      entryMin !== null && entryMin <= params.breakfastCutoffMinutes;
+    return {
+      workedMinutes: null,
+      baseMinutes,
+      overtimeMinutes: 0,
+      breakfastAllowance,
+      dinnerAllowance: false,
+      overtimeCost: 0,
+      status: "EN_CURSO",
+      warning: exitMin === null ? "Salida pendiente de captura" : "Entrada pendiente",
+    };
+  }
+
+  let workedMinutes = exitMin - entryMin;
+  if (input.entryDate && input.exitDate && /^\d{4}-\d{2}-\d{2}$/.test(input.entryDate) && /^\d{4}-\d{2}-\d{2}$/.test(input.exitDate)) {
+    const dayDelta = Math.round((Date.parse(`${input.exitDate}T00:00:00Z`) - Date.parse(`${input.entryDate}T00:00:00Z`)) / 86400000);
+    if (dayDelta < 0 || dayDelta > 1) {
+      return { workedMinutes: 0, baseMinutes, overtimeMinutes: 0, breakfastAllowance: entryMin <= params.breakfastCutoffMinutes, dinnerAllowance: exitMin >= params.dinnerCutoffMinutes, overtimeCost: 0, status: "REVISION", warning: "La fecha de salida debe ser igual o el día siguiente a la entrada" };
+    }
+    workedMinutes += dayDelta * 1440;
+  }
+  let warning: string | null = null;
+  let status: AttendanceComputed["status"] = "COMPLETO";
+
+  if (workedMinutes < 0) {
+    if (input.allowOvernight || input.shift === "NOCTURNO") {
+      workedMinutes += 24 * 60;
+    } else {
+      status = "REVISION";
+      warning = "La salida es menor que la entrada; revisar horario";
+      workedMinutes = 0;
+    }
+  }
+
+  if (workedMinutes > 18 * 60) {
+    status = "REVISION";
+    warning = "Jornada superior a 18 horas; verificar posible error de digitación";
+  }
+
+  const overtimeMinutes = Math.max(0, workedMinutes - baseMinutes);
+  const breakfastAllowance = entryMin <= params.breakfastCutoffMinutes;
+  const dinnerAllowance = exitMin >= params.dinnerCutoffMinutes || Boolean(input.entryDate && input.exitDate && input.exitDate > input.entryDate);
+  const overtimeCost = round2((overtimeMinutes / 60) * params.overtimeHourlyRate);
+
+  return {
+    workedMinutes,
+    baseMinutes,
+    overtimeMinutes,
+    breakfastAllowance,
+    dinnerAllowance,
+    overtimeCost,
+    status,
+    warning,
+  };
+}
+
+const MONTHS_ES = [
+  "ENERO",
+  "FEBRERO",
+  "MARZO",
+  "ABRIL",
+  "MAYO",
+  "JUNIO",
+  "JULIO",
+  "AGOSTO",
+  "SEPTIEMBRE",
+  "OCTUBRE",
+  "NOVIEMBRE",
+  "DICIEMBRE",
+] as const;
+
+export function deriveMonthFromIsoDate(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) return "ENERO";
+  const monthIdx = Number(match[2]) - 1;
+  return MONTHS_ES[monthIdx] ?? "ENERO";
+}
+
+export function deriveAccountAndCd(management: string): { account: string; cd: string } {
+  switch (management) {
+    case "Norte Cross Docking":
+      return { account: "61100010", cd: "ESTELI" };
+    case "Cross Docking":
+      return { account: "61100010", cd: "MANAGUA" };
+    case "Operador Independiente":
+      return { account: "61100011", cd: "MANAGUA" };
+    case "Centralizado":
+    default:
+      return { account: "61100009", cd: "MANAGUA" };
+  }
+}
+
+export interface HinoTripInput {
+  date: string;
+  unitType: "Hino" | "Flete";
+  km: number;
+  management: string;
+  projectedLiters: number;
+  executedLiters?: number | null;
+  projectedFreightCost: number;
+  executedFreightCost: number;
+}
+
+export interface HinoTripComputed {
+  month: string;
+  cpk: number;
+  gallons: number;
+  liters: number;
+  executedLiters: number;
+  projectedFuelCost: number;
+  executedFuelCost: number;
+  totalProjected: number;
+  totalExecuted: number;
+  savings: number;
+  account: string;
+  cd: string;
+}
+
+/**
+ * Calcula fila de Hino-Flete fiel a Excel:
+ * - CPK = km * 15.824 (Hino) o 0 (Flete)
+ * - Galones = km / 15
+ * - Lts = Galones * 3.7854
+ * - COMB_PROY = LTS_PROY * 42.19, COMB_EJEC = LTS_EJEC * 42.19
+ * - TOTAL_PROY = COMB_PROY + FLETE_PROY
+ * - TOTAL_EJEC = FLETE_EJEC + COMB_EJEC
+ * - AHORRO = TOTAL_PROY - CPK - TOTAL_EJEC
+ * - MES siempre derivado de FECHA
+ */
+export function calculateHinoTrip(
+  input: HinoTripInput,
+  params: FormulaParams = DEFAULT_FORMULA_PARAMS
+): HinoTripComputed {
+  const km = Math.max(0, input.km);
+  const cpk = input.unitType === "Hino" ? round4(km * params.cpkHino) : 0;
+  const gallons = round4(km / params.hinoYieldKmPerGallon);
+  const liters = round4(gallons * LITERS_PER_GALLON);
+  const executedLiters =
+    input.unitType === "Hino"
+      ? liters
+      : round4(Math.max(0, input.executedLiters ?? input.projectedLiters));
+
+  const projectedFuelCost = round2(Math.max(0, input.projectedLiters) * params.fuelPricePerLiter);
+  const executedFuelCost = round2(executedLiters * params.fuelPricePerLiter);
+  const totalProjected = round2(projectedFuelCost + Math.max(0, input.projectedFreightCost));
+  const totalExecuted = round2(Math.max(0, input.executedFreightCost) + executedFuelCost);
+  const savings = round2(totalProjected - cpk - totalExecuted);
+  const { account, cd } = deriveAccountAndCd(input.management);
+
+  return {
+    month: deriveMonthFromIsoDate(input.date),
+    cpk,
+    gallons,
+    liters,
+    executedLiters,
+    projectedFuelCost,
+    executedFuelCost,
+    totalProjected,
+    totalExecuted,
+    savings,
+    account,
+    cd,
+  };
+}
+
+export function getIsoWeekNumber(isoDate: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) return 1;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  const dayNum = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  return Math.ceil(((date.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+}
+
+export const TRUCK_CAPACITIES: Record<string, number> = {
+  HINO: 350000,
+  ISUZU: 90000,
+  JAC: 100000,
+  FLETE: 500000,
+  FURGON: 1500000,
+};
+
+export interface DeliveryRouteInput {
+  date: string;
+  driverCount: number;
+  assistantCount: number;
+  truckType: string;
+  capacity?: number;
+  invoicedPresale: number;
+  clientsCount: number;
+  routeStart?: string | null;
+  routeEnd?: string | null;
+  km: number;
+  externalFreightCost?: number;
+  returnAmount: number;
+  completeDeliveries: number;
+}
+
+export interface DeliveryRouteComputed {
+  week: number;
+  capacity: number;
+  totalMinutes: number | null;
+  cpkFreightCost: number;
+  litersPerKm: number;
+  fuelCostPerKm: number;
+  deliveryEffectiveness: number | null;
+  capacityPct: number | null;
+  otif: number | null;
+  baseSalary: number;
+  breakfastAllowance: number;
+  dinnerAllowance: number;
+  overtimeCost: number;
+  overtimeMinutes: number;
+  totalRouteCost: number;
+  costPerDelivery: number | null;
+  costPerKm: number | null;
+  revenuePerKm: number | null;
+  profitabilityPerKm: number | null;
+  profitabilityStatus: string | null;
+  timePerDeliveryMinutes: number | null;
+  boxesDispatched: number;
+  costPerBoxSent: number | null;
+}
+
+/**
+ * Calcula todos los KPIs de Efectividad de Entrega (hoja INFO),
+ * corrigiendo FLETE/FURGON (no caen en CPK HINO) y divisiones por cero.
+ */
+export function calculateDeliveryRoute(
+  input: DeliveryRouteInput,
+  params: FormulaParams = DEFAULT_FORMULA_PARAMS
+): DeliveryRouteComputed {
+  const week = getIsoWeekNumber(input.date);
+  const capacity = input.capacity ?? TRUCK_CAPACITIES[input.truckType] ?? 350000;
+  const km = Math.max(0, input.km);
+  const startMin = parseTimeToMinutes(input.routeStart);
+  const endMin = parseTimeToMinutes(input.routeEnd);
+
+  let totalMinutes: number | null = null;
+  if (startMin !== null && endMin !== null) {
+    totalMinutes = endMin >= startMin ? endMin - startMin : endMin + 24 * 60 - startMin;
+  }
+
+  let cpkFreightCost = 0;
+  if (input.truckType === "HINO") cpkFreightCost = round2(km * params.cpkHino);
+  else if (input.truckType === "ISUZU") cpkFreightCost = round2(km * params.cpkIsuzu);
+  else if (input.truckType === "JAC") cpkFreightCost = round2(km * params.cpkJac);
+  else cpkFreightCost = round2(Math.max(0, input.externalFreightCost ?? 0));
+
+  const litersPerKm = round4((km / params.deliveryYieldKmPerGallon) * LITERS_PER_GALLON);
+  const fuelCostPerKm = round2(litersPerKm * params.fuelPricePerLiter);
+
+  const crew = Math.max(0, input.driverCount) + Math.max(0, input.assistantCount);
+  const baseSalary = round2(crew * params.dailyRouteSalary);
+
+  // Viáticos unificados con <= 06:00 y >= 18:00 según confirmación del usuario
+  const breakfastAllowance =
+    startMin !== null && startMin > 0 && startMin <= params.breakfastCutoffMinutes
+      ? round2(crew * params.mealAllowanceAmount)
+      : 0;
+  const dinnerAllowance =
+    endMin !== null && endMin >= params.dinnerCutoffMinutes
+      ? round2(crew * params.mealAllowanceAmount)
+      : 0;
+
+  const overtimeCost =
+    totalMinutes !== null &&
+    totalMinutes > params.baseJourneyMinutes &&
+    input.assistantCount > 0
+      ? round2(
+          ((totalMinutes - params.baseJourneyMinutes) / 60) *
+            params.routeOvertimeHourlyRate *
+            input.assistantCount
+        )
+      : 0;
+  const overtimeMinutes =
+    totalMinutes !== null && totalMinutes > params.baseJourneyMinutes && input.assistantCount > 0
+      ? Math.round(totalMinutes - params.baseJourneyMinutes)
+      : 0;
+
+  const totalRouteCost = round2(
+    cpkFreightCost +
+      fuelCostPerKm +
+      baseSalary +
+      breakfastAllowance +
+      dinnerAllowance +
+      overtimeCost
+  );
+
+  const deliveryEffectiveness = safeDivide(
+    input.invoicedPresale - input.returnAmount,
+    input.invoicedPresale
+  );
+  const capacityPct = safeDivide(input.invoicedPresale, capacity);
+  const otif = safeDivide(input.completeDeliveries, input.clientsCount);
+  const costPerDelivery = safeDivide(totalRouteCost, input.clientsCount);
+  const costPerKm = safeDivide(totalRouteCost, km);
+  const revenuePerKm = safeDivide(input.invoicedPresale, km);
+
+  const profitabilityPerKm =
+    revenuePerKm !== null && costPerKm !== null ? round2(revenuePerKm - costPerKm) : null;
+
+  let profitabilityStatus: string | null = null;
+  if (profitabilityPerKm !== null && km > 0) {
+    if (profitabilityPerKm > 1000) profitabilityStatus = "MUY EFICIENTE";
+    else if (profitabilityPerKm > 500) profitabilityStatus = "ACEPTABLE";
+    else if (profitabilityPerKm > 200) profitabilityStatus = "RIESGO OPERATIVO";
+    else profitabilityStatus = "OPERACION POCO RENTABLE";
+  }
+
+  const timePerDeliveryMinutes =
+    totalMinutes !== null ? safeDivide(totalMinutes, input.clientsCount) : null;
+  const boxesDispatched = round2(input.invoicedPresale / params.avgBoxPrice);
+  const costPerBoxSent =
+    boxesDispatched > 0 ? round2((input.invoicedPresale + totalRouteCost) / boxesDispatched) : null;
+
+  return {
+    week,
+    capacity,
+    totalMinutes,
+    cpkFreightCost,
+    litersPerKm,
+    fuelCostPerKm,
+    deliveryEffectiveness,
+    capacityPct,
+    otif,
+    baseSalary,
+    breakfastAllowance,
+    dinnerAllowance,
+    overtimeCost,
+    overtimeMinutes,
+    totalRouteCost,
+    costPerDelivery: costPerDelivery !== null ? round2(costPerDelivery) : null,
+    costPerKm: costPerKm !== null ? round2(costPerKm) : null,
+    revenuePerKm: revenuePerKm !== null ? round2(revenuePerKm) : null,
+    profitabilityPerKm,
+    profitabilityStatus,
+    timePerDeliveryMinutes:
+      timePerDeliveryMinutes !== null ? round2(timePerDeliveryMinutes) : null,
+    boxesDispatched,
+    costPerBoxSent,
+  };
+}

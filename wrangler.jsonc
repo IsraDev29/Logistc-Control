@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "logistics-control",
+  "main": "./server/_core/cloudflare.ts",
+  "alias": {
+    "body-parser": "./server/_core/worker-body-parser.cjs"
+  },
+  "compatibility_date": "2026-12-18",
+  "compatibility_flags": ["nodejs_compat"],
+  "upload_source_maps": true,
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./dist/public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "NODE_ENV": "production",
+    "AI_PROVIDER": "gemini",
+    "AI_MODEL": "gemini-3.5-flash-lite",
+    "SESSION_TTL_HOURS": "12"
+  }
+}

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <meta name="theme-color" content="#102A43" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="description" content="Centro de control operativo para logística y distribución." />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>Logistics Control · Centro de control</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="/api/platform/config.js"></script>
+    <script type="module">
+      if ("serviceWorker" in navigator) {
+        if (import.meta.env.DEV) {
+          const reloadKey = "logistics-dev-service-worker-cleared";
+          const wasControlled = Boolean(navigator.serviceWorker.controller);
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(registrations.map((registration) => registration.unregister()));
+          if (wasControlled) {
+            try {
+              if (sessionStorage.getItem(reloadKey) !== "1") {
+                sessionStorage.setItem(reloadKey, "1");
+                window.location.reload();
+              }
+            } catch {
+              // A manual reload is enough if sessionStorage is disabled.
+            }
+          } else {
+            try {
+              sessionStorage.removeItem(reloadKey);
+            } catch {
+              // Continue without browser storage.
+            }
+          }
+        } else {
+          window.addEventListener("load", () => {
+            navigator.serviceWorker.register("/sw.js").catch(() => {});
+          });
+        }
+      }
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

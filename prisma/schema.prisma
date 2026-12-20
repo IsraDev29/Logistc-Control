@@ -1,0 +1,309 @@
+generator client {
+  provider   = "prisma-client-js"
+  output     = "../generated/prisma"
+  engineType = "client"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  admin
+  auditor
+  user
+
+  @@map("user_role")
+}
+
+enum Center {
+  ALMACEN
+  MANAGUA
+  ESTELI
+
+  @@map("center")
+}
+
+enum Shift {
+  DIURNO
+  NOCTURNO
+
+  @@map("shift")
+}
+
+enum CatalogCategory {
+  unit
+  destination
+  return_reason
+  management_account
+
+  @@map("catalog_category")
+}
+
+model User {
+  id            Int      @id @default(autoincrement())
+  openId        String   @unique @db.VarChar(64)
+  name          String
+  employeeCode  String   @db.VarChar(64)
+  email         String?  @unique @db.VarChar(320)
+  emailVerified Boolean  @default(false)
+  googleSub     String?  @unique @db.VarChar(255)
+  loginMethod   String?  @default("credentials") @db.VarChar(64)
+  teamRole      String?  @db.VarChar(64)
+  role          UserRole @default(user)
+  center        Center   @default(MANAGUA)
+  jobTitle      String?  @default("Auxiliar de Reparto") @db.VarChar(120)
+  shift         Shift    @default(DIURNO)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now())
+  lastSignedIn  DateTime @default(now())
+
+  @@map("users")
+}
+
+model Employee {
+  id        Int      @id @default(autoincrement())
+  code      String   @db.VarChar(64)
+  name      String
+  jobTitle  String   @default("Auxiliar de Reparto") @db.VarChar(120)
+  shift     Shift    @default(DIURNO)
+  center    Center   @default(MANAGUA)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([center, code], map: "employees_center_code_idx")
+  @@map("employees")
+}
+
+model Parameter {
+  id          Int      @id @default(autoincrement())
+  key         String   @unique @db.VarChar(80)
+  name        String   @db.VarChar(160)
+  value       Float
+  unit        String   @default("") @db.VarChar(40)
+  scope       String   @default("General") @db.VarChar(80)
+  description String?
+  updatedBy   String?  @default("Sistema") @db.VarChar(120)
+  updatedAt   DateTime @default(now())
+
+  @@map("parameters")
+}
+
+model CatalogEntry {
+  id           Int             @id @default(autoincrement())
+  category     CatalogCategory
+  code         String          @db.VarChar(64)
+  name         String          @db.VarChar(160)
+  city         String?         @db.VarChar(80)
+  account      String?         @db.VarChar(40)
+  numericValue Float?
+  description  String?
+  isActive     Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@unique([category, code])
+  @@map("catalog_entries")
+}
+
+model EmailVerification {
+  id         Int      @id @default(autoincrement())
+  employeeId Int?
+  userId     Int?
+  email      String   @db.VarChar(320)
+  codeHash   String   @db.VarChar(64)
+  googleSub  String?  @db.VarChar(255)
+  expiresAt  DateTime
+  attempts   Int      @default(0)
+  sentAt     DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@unique([employeeId, email])
+  @@unique([userId, email])
+  @@map("email_verifications")
+}
+
+model AttendanceRecord {
+  id                 Int      @id @default(autoincrement())
+  employeeId         Int
+  employeeCode       String   @db.VarChar(64)
+  employeeName       String
+  jobTitle           String   @default("Auxiliar de Reparto") @db.VarChar(120)
+  center             Center   @default(MANAGUA)
+  shift              Shift    @default(DIURNO)
+  date               String   @db.VarChar(10)
+  entryTime          String?  @db.VarChar(5)
+  exitDate           String?  @db.VarChar(10)
+  exitTime           String?  @db.VarChar(5)
+  workedMinutes      Int?
+  baseMinutes        Int      @default(540)
+  overtimeMinutes    Int      @default(0)
+  breakfastAllowance Boolean  @default(false)
+  dinnerAllowance    Boolean  @default(false)
+  overtimeCost       Float    @default(0)
+  status             String   @default("EN_CURSO") @db.VarChar(24)
+  observations       String?
+  clientSyncId       String?  @unique @db.VarChar(80)
+  createdByUserId    Int?
+  createdBy          String?  @default("Sistema") @db.VarChar(120)
+  updatedBy          String?  @default("Sistema") @db.VarChar(120)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @default(now())
+
+  @@index([employeeCode, center, date])
+  @@index([date, center])
+  @@index([createdByUserId, date])
+  @@map("attendance_records")
+}
+
+model HinoTrip {
+  id                   Int      @id @default(autoincrement())
+  date                 String   @db.VarChar(10)
+  month                String   @db.VarChar(20)
+  unitType             String   @db.VarChar(20)
+  destination          String   @db.VarChar(120)
+  km                   Float
+  cpk                  Float
+  gallons              Float
+  liters               Float
+  management           String   @db.VarChar(60)
+  carrierName          String   @db.VarChar(120)
+  projectedLiters      Float
+  executedLiters       Float
+  projectedFuelCost    Float
+  executedFuelCost     Float
+  projectedFreightCost Float
+  executedFreightCost  Float
+  totalProjected       Float
+  totalExecuted        Float
+  savings              Float
+  invoiceNumber        String?  @default("N/A") @db.VarChar(40)
+  status               String   @default("EJECUTADO") @db.VarChar(20)
+  account              String   @db.VarChar(20)
+  cd                   String   @db.VarChar(20)
+  observations         String?
+  clientSyncId         String?  @unique @db.VarChar(80)
+  createdByUserId      Int?
+  createdBy            String?  @default("Sistema") @db.VarChar(120)
+  updatedBy            String?  @default("Sistema") @db.VarChar(120)
+  createdAt            DateTime @default(now())
+
+  @@index([date, cd])
+  @@index([carrierName])
+  @@index([createdByUserId, date])
+  @@map("hino_trips")
+}
+
+model DeliveryRoute {
+  id                     Int      @id @default(autoincrement())
+  date                   String   @db.VarChar(10)
+  week                   Int
+  cd                     String   @db.VarChar(24)
+  deliveryGroup          String   @db.VarChar(60)
+  driverCount            Int      @default(1)
+  assistantCount         Int      @default(2)
+  truckType              String   @db.VarChar(20)
+  capacity               Float
+  unitCapacity           Float?
+  capacityGroupId        String?  @db.VarChar(80)
+  hhRoute                String   @db.VarChar(30)
+  channel                String   @db.VarChar(30)
+  invoicedPresale        Float
+  presaleCode            String   @db.VarChar(30)
+  destination            String   @db.VarChar(120)
+  clientsCount           Int
+  routeStart             String?  @db.VarChar(5)
+  routeEnd               String?  @db.VarChar(5)
+  totalMinutes           Int?
+  km                     Float
+  cpkFreightCost         Float
+  litersPerKm            Float
+  fuelCostPerKm          Float
+  returnAmount           Float    @default(0)
+  returnReasonCode       String   @default("OK") @db.VarChar(16)
+  returnConcept          String   @default("Entrega Exitosa") @db.VarChar(120)
+  returnArea             String   @default("Entregas Exitosas") @db.VarChar(40)
+  completeDeliveries     Int
+  deliveryEffectiveness  Float?
+  capacityPct            Float?
+  otif                   Float?
+  baseSalary             Float
+  breakfastAllowance     Float
+  dinnerAllowance        Float
+  overtimeCost           Float
+  overtimeMinutes        Int      @default(0)
+  totalRouteCost         Float
+  costPerDelivery        Float?
+  costPerKm              Float?
+  revenuePerKm           Float?
+  profitabilityPerKm     Float?
+  profitabilityStatus    String?  @db.VarChar(40)
+  timePerDeliveryMinutes Float?
+  boxesDispatched        Float?
+  costPerBoxSent         Float?
+  clientSyncId           String?  @unique @db.VarChar(80)
+  createdByUserId        Int?
+  createdBy              String?  @default("Sistema") @db.VarChar(120)
+  updatedBy              String?  @default("Sistema") @db.VarChar(120)
+  createdAt              DateTime @default(now())
+
+  @@index([date, cd])
+  @@index([capacityGroupId])
+  @@index([destination])
+  @@index([createdByUserId, date])
+  @@map("delivery_routes")
+}
+
+model DeliveryPlan {
+  id               Int                      @id @default(autoincrement())
+  date             String                   @db.VarChar(10)
+  center           Center
+  createdBy        String                   @db.VarChar(120)
+  updatedBy        String                   @db.VarChar(120)
+  publishedAt      DateTime                 @default(now())
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  rotators         String[]                 @default([])
+  vacationCoverage String[]                 @default([])
+  assignments      DeliveryPlanAssignment[]
+
+  @@unique([date, center], map: "delivery_plans_date_center_key")
+  @@map("delivery_plans")
+}
+
+model DeliveryPlanAssignment {
+  id           Int          @id @default(autoincrement())
+  planId       Int
+  channel      String       @db.VarChar(30)
+  presaleCode  String       @db.VarChar(40)
+  handheldCode String       @db.VarChar(40)
+  driverName   String       @db.VarChar(120)
+  assistants   String[]     @default([])
+  clientCount  Int
+  amount       Float
+  destination  String       @db.VarChar(180)
+  plan         DeliveryPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, channel], map: "delivery_plan_assignments_plan_channel_idx")
+  @@map("delivery_plan_assignments")
+}
+
+model AuditLog {
+  id            Int      @id @default(autoincrement())
+  userId        Int?
+  userName      String   @db.VarChar(120)
+  userRole      String   @db.VarChar(24)
+  action        String   @db.VarChar(80)
+  entityType    String   @db.VarChar(40)
+  entityId      String   @db.VarChar(64)
+  previousValue String?
+  newValue      String?
+  reason        String?
+  createdAt     DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("audit_logs")
+}
