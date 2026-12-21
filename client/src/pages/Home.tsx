@@ -1181,7 +1181,7 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
 }
 
 export default function Home() {
-  const { loading, user, refresh } = useAuth();
+  const { loading, user } = useAuth();
   const [location] = useLocation();
   const [online, setOnline] = useState(() => (typeof navigator !== "undefined" ? navigator.onLine : true));
   const [queueItems, setQueueItems] = useState<OfflineAttendanceQueueItem[]>([]);
@@ -1314,7 +1314,7 @@ export default function Home() {
   }
 
   if (!user || !page) {
-    return <LoginScreen onLoggedIn={() => refresh()} />;
+    return <LoginScreen onLoggedIn={() => window.location.reload()} />;
   }
 
   return (
