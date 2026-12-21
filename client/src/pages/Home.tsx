@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { TablePagination } from "@/components/TablePagination";
 import {
   enqueueAttendanceOffline,
+  discardOfflineAttendance,
   listOfflineQueue,
   loadUserScopedCache,
   saveUserScopedCache,
@@ -490,11 +491,13 @@ function AttendanceView({
   online,
   queueItems,
   onQueueChanged,
+  syncing,
 }: {
   user: { openId: string; role?: string };
   online: boolean;
   queueItems: OfflineAttendanceQueueItem[];
   onQueueChanged: () => void;
+  syncing: boolean;
 }) {
   const isStaff = user.role === "admin" || user.role === "auditor";
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Managua" }).format(new Date());
@@ -512,6 +515,17 @@ function AttendanceView({
   const [printMode, setPrintMode] = useState(false);
   const [centerFilter, setCenterFilter] = useState("TODOS");
   const [page, setPage] = useState(0);
+  const [queueError, setQueueError] = useState("");
+  const discardQueuedCapture = async (item: OfflineAttendanceQueueItem) => {
+    if (syncing || !window.confirm(`¿Eliminar de la cola local la asistencia de ${item.employeeName} del ${item.date}? Esta acción no elimina registros guardados en la base de datos.`)) return;
+    try {
+      setQueueError("");
+      await discardOfflineAttendance(item.clientSyncId, user.openId);
+      await onQueueChanged();
+    } catch {
+      setQueueError("No se pudo eliminar el pendiente local. Actualiza la página e inténtalo de nuevo.");
+    }
+  };
   useEffect(() => { setPage(0); }, [search, fromDate, toDate, centerFilter]);
   const listQuery = trpc.attendance.list.useQuery({ center: isStaff ? centerFilter : undefined, search: isStaff ? search : undefined, fromDate: fromDate || undefined, toDate: toDate || undefined, take: printMode ? 10000 : 200, skip: printMode ? 0 : page * 200 }, { enabled: online });
   const employeesQuery = trpc.attendance.employees.useQuery(undefined, { enabled: online && isStaff });
@@ -661,9 +675,15 @@ function AttendanceView({
                 <div>
                   <span className="font-bold text-[#102A43]">{q.employeeName}</span> · {q.date} ({q.entryTime || "—"} – {q.exitTime || "—"})
                 </div>
-                <StatusPill status={q.status} />
+                <div className="flex items-center gap-2">
+                  <StatusPill status={q.status} />
+                  <Button type="button" variant="outline" size="sm" disabled={syncing} onClick={() => void discardQueuedCapture(q)} className="border-rose-200 text-rose-700 hover:bg-rose-50">
+                    <Trash2 className="mr-1 h-3.5 w-3.5" /> Eliminar de la cola
+                  </Button>
+                </div>
               </div>
             ))}
+            {queueError && <p role="alert" className="text-xs text-rose-700">{queueError}</p>}
           </div>
         </div>
       )}
@@ -1269,6 +1289,7 @@ export default function Home() {
             online={online}
             queueItems={queueItems}
             onQueueChanged={reloadQueue}
+            syncing={syncing}
           />
         ),
       };
