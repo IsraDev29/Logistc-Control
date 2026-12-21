@@ -106,7 +106,7 @@ export const appRouter = router({
       }
       const token = await signSessionCookie({ openId: user.openId });
       ctx.res.cookie(COOKIE_NAME, token, { ...getSessionCookieOptions(ctx.req), maxAge: getSessionMaxAgeMs() });
-      return { success: true };
+      return { success: true, user: toPublicUserDto(user) };
     }),
 
     requestEmailVerification: publicProcedure.input(z.object({
@@ -193,7 +193,7 @@ export const appRouter = router({
       await client.emailVerification.delete({ where: { id: record.id } });
       const token = await signSessionCookie({ openId: user.openId });
       ctx.res.cookie(COOKIE_NAME, token, { ...getSessionCookieOptions(ctx.req), maxAge: getSessionMaxAgeMs() });
-      return { success: true };
+      return { success: true, user: toPublicUserDto(user) };
     }),
 
     googleLogin: publicProcedure.input(z.object({ credential: z.string().min(20).max(4096) })).mutation(async ({ input, ctx }) => {
@@ -225,7 +225,7 @@ export const appRouter = router({
       await client.user.update({ where: { id: user.id }, data: { lastSignedIn: new Date() } });
       const token = await signSessionCookie({ openId: user.openId });
       ctx.res.cookie(COOKIE_NAME, token, { ...getSessionCookieOptions(ctx.req), maxAge: getSessionMaxAgeMs() });
-      return { success: true };
+      return { success: true, user: toPublicUserDto(user) };
     }),
 
     login: publicProcedure
