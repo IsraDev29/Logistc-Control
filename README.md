@@ -37,7 +37,13 @@ No subas `.env` ni credenciales al repositorio.
 
 ## Despliegue en Cloudflare Workers
 
-El frontend se publica como Static Assets y el API Express/tRPC corre en un Worker con `nodejs_compat`. Prisma usa el adaptador HTTP de Neon para evitar conexiones TCP directas desde el Worker.
+El frontend se publica como Static Assets y el API Express/tRPC corre en un Worker con `nodejs_compat`. Prisma utiliza el adaptador de Neon.
+
+`keep_vars` conserva las variables de ejecución configuradas en el panel de Cloudflare al desplegar con Wrangler. Las variables declaradas en `wrangler.jsonc` siguen tomando los valores del archivo.
+
+Para Workers Builds, usa `pnpm build:static && pnpm db:generate` como comando de compilación y `pnpm exec wrangler deploy` como comando de despliegue. Las variables de compilación y las de ejecución del Worker se administran por separado.
+
+La generación de Prisma y `pnpm cf:deploy` no aplican migraciones a Neon. Antes de publicar una versión que cambie el esquema, la base de producción debe estar actualizada con las migraciones correspondientes.
 
 1. Copia `.dev.vars.example` a `.dev.vars` y completa los valores locales. Para `cf:dev`, usa una base Neon de pruebas en `.dev.vars`; Wrangler también lee `.env` localmente. No subas `.dev.vars`.
 2. Valida el paquete y las rutas del Worker con `pnpm cf:check`.

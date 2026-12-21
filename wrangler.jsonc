@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "logistic-control",
+  "keep_vars": true,
   "main": "./server/_core/cloudflare.ts",
   "alias": {
     "body-parser": "./server/_core/worker-body-parser.cjs"
