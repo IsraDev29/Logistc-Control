@@ -104,6 +104,36 @@ describe("ISO 27001/27002 security & data integrity audit tests", () => {
     await expect(empCaller.parameters.update({ key: "precio_litro", value: 1 })).rejects.toMatchObject({
       code: "FORBIDDEN",
     });
+    await expect(empCaller.catalogs.create({ category: "unit", code: "X", name: "X" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(empCaller.catalogs.update({ id: 1, category: "unit", code: "X", name: "X" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(empCaller.catalogs.delete({ id: 1 })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(
+      empCaller.attendance.createEmployee({
+        code: "999",
+        name: "Fake",
+        center: "MANAGUA",
+        jobTitle: "Test",
+        shift: "DIURNO",
+      })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      empCaller.attendance.updateEmployee({
+        id: 1,
+        code: "999",
+        name: "Fake",
+        center: "MANAGUA",
+        jobTitle: "Test",
+        shift: "DIURNO",
+      })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(empCaller.attendance.deleteEmployee({ id: 1 })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(empCaller.attendance.reactivateEmployee({ id: 1 })).rejects.toMatchObject({ code: "FORBIDDEN" });
 
     const audCaller = makeCaller(auditor).caller;
     await expect(audCaller.parameters.update({ key: "precio_litro", value: 1 })).rejects.toMatchObject({
@@ -112,18 +142,33 @@ describe("ISO 27001/27002 security & data integrity audit tests", () => {
     await expect(
       audCaller.parameters.create({ key: "hack", name: "Hack", value: 1, unit: "x", scope: "All" })
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    // Auditors are authorized to manage catalogs and personnel (fails on DB precondition in memory mode, never FORBIDDEN).
+    await expect(audCaller.catalogs.create({ category: "unit", code: "X", name: "X" })).rejects.toThrow(/NeonDB/);
     await expect(
-      audCaller.catalogs.create({ category: "unit", code: "X", name: "X" })
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      audCaller.catalogs.update({ id: 1, category: "unit", code: "X", name: "X" })
+    ).rejects.toThrow(/NeonDB/);
+    await expect(audCaller.catalogs.delete({ id: 1 })).rejects.toThrow(/NeonDB/);
     await expect(
       audCaller.attendance.createEmployee({
         code: "999",
-        name: "Fake",
+        name: "Nuevo Colaborador",
         center: "MANAGUA",
-        jobTitle: "Test",
+        jobTitle: "Auxiliar de Reparto",
         shift: "DIURNO",
       })
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    ).rejects.toThrow(/NeonDB/);
+    await expect(
+      audCaller.attendance.updateEmployee({
+        id: 1,
+        code: "999",
+        name: "Colaborador Editado",
+        center: "ESTELI",
+        jobTitle: "Auxiliar de Reparto",
+        shift: "NOCTURNO",
+      })
+    ).rejects.toThrow(/NeonDB/);
+    await expect(audCaller.attendance.deleteEmployee({ id: 1 })).rejects.toThrow(/NeonDB/);
+    await expect(audCaller.attendance.reactivateEmployee({ id: 1 })).rejects.toThrow(/NeonDB/);
     await expect(audCaller.deliveryPlans.forAdmin({ center: "MANAGUA", date: "2026-12-20" })).rejects.toMatchObject({
       code: "FORBIDDEN",
     });

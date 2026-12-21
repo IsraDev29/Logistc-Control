@@ -1068,13 +1068,7 @@ function CatalogsView({ canManage }: { canManage: boolean }) {
       {module === "personal" && <>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-2xl font-extrabold text-[#102A43]">Catálogo de Personal</h2>
-          {canManage ? (
-            !employeeFormOpen && !editing && <Button type="button" className="bg-[#102A43]" onClick={() => { reset(); setEmployeeFormOpen(true); }}><UserRound className="mr-2 h-4 w-4" /> Añadir colaborador</Button>
-          ) : (
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600">
-              Solo lectura · La gestión de colaboradores requiere perfil Administrador
-            </span>
-          )}
+          {canManage && !employeeFormOpen && !editing && <Button type="button" className="bg-[#102A43]" onClick={() => { reset(); setEmployeeFormOpen(true); }}><UserRound className="mr-2 h-4 w-4" /> Añadir colaborador</Button>}
         </div>
         {(deleteMutation.error || reactivateMutation.error) && <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{deleteMutation.error?.message ?? reactivateMutation.error?.message}</p>}
         {canManage && (employeeFormOpen || editing !== null) && <form onSubmit={saveEmployee} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -1481,7 +1475,7 @@ export default function Home() {
       return { title: "Efectividad de entrega", eyebrow: "Operación · KPIs", content: <EfectividadView /> };
     }
     if (isStaff && location === "/catalogos") {
-      return { title: "Catálogos", eyebrow: "Administración · Datos maestros", content: <CatalogsView canManage={user.role === "admin"} /> };
+      return { title: "Catálogos", eyebrow: "Administración · Datos maestros", content: <CatalogsView canManage={isStaff} /> };
     }
     if (isStaff && location === "/parametros") {
       return { title: "Parámetros", eyebrow: "Administración · Reglas", content: <ParametersView canManage={user.role === "admin"} /> };
