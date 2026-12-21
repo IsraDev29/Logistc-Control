@@ -47,6 +47,16 @@ export async function enqueueAttendanceOffline(item: OfflineAttendanceQueueItem)
   await offlineDb.syncQueue.put(item);
 }
 
+export async function discardOfflineAttendance(clientSyncId: string, ownerOpenId: string): Promise<void> {
+  await offlineDb.transaction("rw", offlineDb.syncQueue, async () => {
+    const item = await offlineDb.syncQueue.get(clientSyncId);
+    if (!item || item.ownerOpenId !== ownerOpenId || item.status === "synced") {
+      throw new Error("El pendiente ya no está disponible.");
+    }
+    await offlineDb.syncQueue.delete(clientSyncId);
+  });
+}
+
 export async function listOfflineQueue(ownerOpenId?: string): Promise<OfflineAttendanceQueueItem[]> {
   try {
     const items = await offlineDb.syncQueue.toArray();
