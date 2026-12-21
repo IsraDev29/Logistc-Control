@@ -1031,7 +1031,9 @@ function AuditView() {
   );
 }
 
-function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
+type LoggedInUser = NonNullable<ReturnType<typeof useAuth>["user"]>;
+
+function LoginScreen({ onLoggedIn }: { onLoggedIn: (user: LoggedInUser) => void }) {
   const loginMutation = trpc.auth.login.useMutation();
   const googleLoginMutation = trpc.auth.googleLogin.useMutation();
   const [accountType, setAccountType] = useState<"user" | "auditor" | "admin">("user");
@@ -1056,7 +1058,7 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
       window.google?.accounts.id.initialize({ client_id: googleClientId, callback: async ({ credential }) => {
         if (googleActions.current.signup) { setGoogleCredential(credential); setErrorMsg(null); return; }
         setErrorMsg(null);
-        try { await googleActions.current.login({ credential }); googleActions.current.onLoggedIn(); }
+        try { const result = await googleActions.current.login({ credential }); googleActions.current.onLoggedIn(result.user); }
         catch (err) { setErrorMsg(err instanceof Error ? err.message : "No se pudo iniciar sesión con Google"); }
       } });
       setGoogleScriptReady(true);
@@ -1082,8 +1084,8 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
     e.preventDefault();
     setErrorMsg(null);
     try {
-      await loginMutation.mutateAsync({ name, employeeCode });
-      onLoggedIn();
+      const result = await loginMutation.mutateAsync({ name, employeeCode });
+      onLoggedIn(result.user);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Error al iniciar sesión");
     }
@@ -1094,8 +1096,8 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
     try {
       if (!googleCredential) throw new Error("Primero autoriza tu cuenta de Google.");
       if (accountType === "user" && !employeeId) throw new Error("Selecciona la sede y el colaborador.");
-      await signupWithGoogle.mutateAsync({ role: accountType, employeeId: accountType === "user" ? employeeId : undefined, employeeCode, credential: googleCredential });
-      onLoggedIn();
+      const result = await signupWithGoogle.mutateAsync({ role: accountType, employeeId: accountType === "user" ? employeeId : undefined, employeeCode, credential: googleCredential });
+      onLoggedIn(result.user);
     } catch (err) { setErrorMsg(err instanceof Error ? err.message : "No se pudo completar el registro"); }
   };
 
@@ -1181,7 +1183,7 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
 }
 
 export default function Home() {
-  const { loading, user } = useAuth();
+  const { loading, user, setUser } = useAuth();
   const [location] = useLocation();
   const [online, setOnline] = useState(() => (typeof navigator !== "undefined" ? navigator.onLine : true));
   const [queueItems, setQueueItems] = useState<OfflineAttendanceQueueItem[]>([]);
@@ -1314,7 +1316,7 @@ export default function Home() {
   }
 
   if (!user || !page) {
-    return <LoginScreen onLoggedIn={() => window.location.reload()} />;
+    return <LoginScreen onLoggedIn={(loggedInUser) => { void setUser(loggedInUser); }} />;
   }
 
   return (
