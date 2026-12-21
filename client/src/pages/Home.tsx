@@ -538,10 +538,12 @@ function AttendanceView({
   const [cachedRows, setCachedRows] = useState<typeof listQuery.data>([]);
   const [cachedEmployees, setCachedEmployees] = useState<typeof employeesQuery.data>([]);
   const [captureOpen, setCaptureOpen] = useState(false);
+  const [employeeSearch, setEmployeeSearch] = useState("");
+  const [captureCenter, setCaptureCenter] = useState("TODAS");
   const [editingCaptureId, setEditingCaptureId] = useState<number | null>(null);
   const [captureError, setCaptureError] = useState("");
   const [capture, setCapture] = useState({
-    employeeId: 1,
+    employeeId: 0,
     date: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Managua" }).format(new Date()),
     exitDate: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Managua" }).format(new Date()),
     entryTime: "06:00",
@@ -576,6 +578,11 @@ function AttendanceView({
 
   const rows = listQuery.data ?? cachedRows ?? [];
   const employees = employeesQuery.data ?? cachedEmployees ?? [];
+  const normalizeEmployeeSearch = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const matchingEmployees = employees.filter((employee) =>
+    (captureCenter === "TODAS" || employee.center === captureCenter) &&
+    normalizeEmployeeSearch(`${employee.name} ${employee.code}`).includes(normalizeEmployeeSearch(employeeSearch.trim()))
+  );
   const filteredRows = rows;
 
   useEffect(() => {
@@ -596,6 +603,10 @@ function AttendanceView({
 
   const saveCapture = async () => {
     setCaptureError("");
+    if (!employees.some((employee) => employee.id === capture.employeeId)) {
+      setCaptureError("Selecciona un colaborador antes de guardar.");
+      return;
+    }
     const clientSyncId = `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const emp = employees.find((e) => e.id === capture.employeeId) || employees[0];
     if (editingCaptureId) {
@@ -658,7 +669,7 @@ function AttendanceView({
           </p>
         </div>
         {isStaff && (
-          <Button onClick={() => setCaptureOpen(true)} className="rounded-xl bg-[#102A43] px-5 py-5 text-xs font-bold hover:bg-[#183B5A]">
+          <Button onClick={() => { setEmployeeSearch(""); setCaptureCenter("TODAS"); setEditingCaptureId(null); setCaptureError(""); setCapture((current) => ({ ...current, employeeId: 0 })); setCaptureOpen(true); }} className="rounded-xl bg-[#102A43] px-5 py-5 text-xs font-bold hover:bg-[#183B5A]">
             <ClipboardCheck className="mr-2 h-4 w-4" /> Nueva captura {!online && "(Offline)"}
           </Button>
         )}
@@ -772,7 +783,7 @@ function AttendanceView({
                     <StatusPill status={row.status} />
                   </td>
                   {isStaff && <td className="whitespace-nowrap px-3 py-3">
-                    <button title="Corregir captura" className="mr-2 rounded p-1 text-sky-700 hover:bg-sky-50" onClick={() => { setEditingCaptureId(row.id); setCaptureError(""); setCapture({ employeeId: row.employeeId, date: row.date, exitDate: row.exitDate || row.date, entryTime: row.entryTime ?? "", exitTime: row.exitTime ?? "", observations: row.observations ?? "" }); setCaptureOpen(true); }}><Pencil className="h-4 w-4" /></button>
+                    <button title="Corregir captura" className="mr-2 rounded p-1 text-sky-700 hover:bg-sky-50" onClick={() => { setEmployeeSearch(""); setCaptureCenter("TODAS"); setEditingCaptureId(row.id); setCaptureError(""); setCapture({ employeeId: row.employeeId, date: row.date, exitDate: row.exitDate || row.date, entryTime: row.entryTime ?? "", exitTime: row.exitTime ?? "", observations: row.observations ?? "" }); setCaptureOpen(true); }}><Pencil className="h-4 w-4" /></button>
                     <button title="Eliminar captura" className="rounded p-1 text-rose-700 hover:bg-rose-50" onClick={() => { if (confirm(`¿Eliminar la asistencia de ${row.employeeName} del ${row.date}?`)) deleteCaptureMutation.mutate({ id: row.id }); }}><Trash2 className="h-4 w-4" /></button>
                   </td>}
                 </tr>
@@ -797,19 +808,36 @@ function AttendanceView({
               </button>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 text-xs">
+              <div className="sm:col-span-2">
+                <p className="mb-2 font-bold text-slate-500">Sede</p>
+                <div className="flex flex-wrap gap-2">
+                  {([
+                    ["TODAS", "Todas", "bg-slate-100 text-slate-700 border-slate-300"],
+                    ["MANAGUA", "Managua", "bg-sky-100 text-sky-800 border-sky-400"],
+                    ["ESTELI", "Estelí", "bg-emerald-100 text-emerald-800 border-emerald-400"],
+                    ["ALMACEN", "Almacén", "bg-amber-100 text-amber-800 border-amber-400"],
+                  ] as const).map(([value, label, color]) => <button key={value} type="button" aria-pressed={captureCenter === value} onClick={() => { setCaptureCenter(value); setEmployeeSearch(""); setCapture((current) => ({ ...current, employeeId: 0 })); }} className={`rounded-full border px-3 py-1.5 font-bold ${color} ${captureCenter === value ? "ring-2 ring-offset-1 ring-slate-500" : "opacity-75"}`}>{label}</button>)}
+                </div>
+              </div>
+              <label className="font-bold text-slate-500 sm:col-span-2">
+                Buscar colaborador por nombre o código
+                <input value={employeeSearch} onChange={(e) => { setEmployeeSearch(e.target.value); setCapture((current) => ({ ...current, employeeId: 0 })); }} placeholder="Escribe un nombre o código" className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-[#102A43]" />
+              </label>
               <label className="font-bold text-slate-500 sm:col-span-2">
                 Colaborador
                 <select
-                  value={capture.employeeId}
+                  value={matchingEmployees.some((e) => e.id === capture.employeeId) ? capture.employeeId : ""}
                   onChange={(e) => setCapture({ ...capture, employeeId: Number(e.target.value) })}
                   className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-[#102A43]"
                 >
-                  {employees.map((e) => (
+                  <option value="" disabled>Selecciona un colaborador</option>
+                  {matchingEmployees.map((e) => (
                     <option key={e.id} value={e.id}>
                       {e.code} · {e.name} ({e.center})
                     </option>
                   ))}
                 </select>
+                {matchingEmployees.length === 0 && <span className="mt-1 block text-amber-700">No hay colaboradores que coincidan.</span>}
               </label>
               <label className="font-bold text-slate-500">
                 Fecha de entrada
@@ -866,6 +894,7 @@ function CatalogsView({ canManage }: { canManage: boolean }) {
   const [editing, setEditing] = useState<number | null>(null);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | null>(null);
   const selectedEmployee = (employeesQuery.data ?? []).find((employee) => employee.id === selectedEmployeeId);
+  const [employeeFormOpen, setEmployeeFormOpen] = useState(false);
   const [employeeForm, setEmployeeForm] = useState({ code: "", name: "", center: "MANAGUA" as "ALMACEN" | "MANAGUA" | "ESTELI", jobTitle: "Auxiliar de Reparto", shift: "DIURNO" as "DIURNO" | "NOCTURNO" });
   const [entryForm, setEntryForm] = useState({ code: "", name: "", city: "", account: "", numericValue: "", description: "" });
   const [error, setError] = useState("");
@@ -883,7 +912,7 @@ function CatalogsView({ canManage }: { canManage: boolean }) {
     return_reason: { title: "Motivos de devolución", hint: "Código, concepto y área de devolución." },
     management_account: { title: "Gestiones y cuentas", hint: "Gestión enlazada con ciudad y cuenta contable para Hino-Flete." },
   } as const;
-  const reset = () => { setEditing(null); setEmployeeForm({ code: "", name: "", center: "MANAGUA", jobTitle: "Auxiliar de Reparto", shift: "DIURNO" }); setEntryForm({ code: "", name: "", city: "", account: "", numericValue: "", description: "" }); setError(""); };
+  const reset = () => { setEmployeeFormOpen(false); setEditing(null); setEmployeeForm({ code: "", name: "", center: "MANAGUA", jobTitle: "Auxiliar de Reparto", shift: "DIURNO" }); setEntryForm({ code: "", name: "", city: "", account: "", numericValue: "", description: "" }); setError(""); };
   const saveEmployee = async (event: React.FormEvent) => {
     event.preventDefault(); setError("");
     try { if (editing) await updateMutation.mutateAsync({ id: editing, ...employeeForm }); else await createMutation.mutateAsync(employeeForm); reset(); }
@@ -915,7 +944,25 @@ function CatalogsView({ canManage }: { canManage: boolean }) {
       </div>
       {module === "overview" && <><h2 className="text-2xl font-extrabold text-[#102A43]">Catálogos maestros</h2><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{modules.map((item) => <button key={item.id} onClick={() => { setModule(item.id); reset(); }} className="rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:border-[#2C7A9B] hover:shadow-md"><div className="flex items-center justify-between"><item.icon className="h-5 w-5 text-[#2C7A9B]"/><span className="text-2xl font-extrabold text-[#102A43]">{item.count}</span></div><h3 className="mt-4 font-bold text-[#102A43]">{item.title}</h3><p className="mt-1 text-xs text-slate-500">{item.desc}</p><p className="mt-4 text-xs font-bold text-[#2C7A9B]">Abrir módulo →</p></button>)}</div></>}
       {module === "personal" && <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4"><label className="text-xs font-bold text-slate-600">Nombre o código<input value={personnelSearch} onChange={(e) => setPersonnelSearch(e.target.value)} placeholder="Buscar colaborador" className="mt-1 block h-10 rounded-lg border px-3 text-sm" /></label><label className="text-xs font-bold text-slate-600">Área<select value={personnelArea} onChange={(e) => setPersonnelArea(e.target.value)} className="mt-1 block h-10 rounded-lg border px-3 text-sm"><option value="TODAS">Todas</option><option value="ALMACÉN">Almacén</option><option value="REPARTO">Reparto</option><option value="OTRAS">Otras</option></select></label><label className="text-xs font-bold text-slate-600">Estado<select value={personnelStatus} onChange={(e) => setPersonnelStatus(e.target.value)} className="mt-1 block h-10 rounded-lg border px-3 text-sm"><option value="ACTIVOS">Activos</option><option value="INACTIVOS">Inactivos</option><option value="TODOS">Todos</option></select></label><span className="pb-2 text-xs text-slate-500">{filteredEmployees.length} colaboradores</span></div>}
-      {module === "personal" && <><h2 className="text-2xl font-extrabold text-[#102A43]">Catálogo de Personal</h2>{(deleteMutation.error || reactivateMutation.error) && <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{deleteMutation.error?.message ?? reactivateMutation.error?.message}</p>}{canManage && <form onSubmit={saveEmployee} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6"><input required placeholder="Código" value={employeeForm.code} onChange={(e) => setEmployeeForm({ ...employeeForm, code: e.target.value })} className="h-10 rounded-lg border px-3 text-sm"/><input required placeholder="Nombre completo" value={employeeForm.name} onChange={(e) => setEmployeeForm({ ...employeeForm, name: e.target.value })} className="h-10 rounded-lg border px-3 text-sm"/><select value={employeeForm.center} onChange={(e) => setEmployeeForm({ ...employeeForm, center: e.target.value as typeof employeeForm.center })} className="h-10 rounded-lg border px-3 text-sm"><option value="MANAGUA">Managua</option><option value="ALMACEN">Almacén</option><option value="ESTELI">Estelí</option></select><input required placeholder="Puesto" value={employeeForm.jobTitle} onChange={(e) => setEmployeeForm({ ...employeeForm, jobTitle: e.target.value })} className="h-10 rounded-lg border px-3 text-sm"/><select value={employeeForm.shift} onChange={(e) => setEmployeeForm({ ...employeeForm, shift: e.target.value as typeof employeeForm.shift })} className="h-10 rounded-lg border px-3 text-sm"><option value="DIURNO">Diurno</option><option value="NOCTURNO">Nocturno</option></select><div className="flex gap-2"><Button type="submit" className="bg-[#102A43]">{editing ? "Actualizar" : "Crear"}</Button>{editing && <Button type="button" variant="ghost" onClick={reset}>Cancelar</Button>}</div>{error && <p className="text-xs text-rose-700 sm:col-span-2 lg:col-span-6">{error}</p>}</form>}<div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><table className="w-full min-w-[700px] text-left text-sm"><thead><tr className="border-b text-xs uppercase text-slate-400"><th className="p-3">Código</th><th className="p-3">Colaborador</th><th className="p-3">Sede</th><th className="p-3">Puesto / turno</th><th className="p-3">Estado</th>{canManage && <th className="p-3">Acciones</th>}</tr></thead><tbody className="divide-y">{filteredEmployees.map((e) => <tr key={e.id}><td className="p-3 font-mono">{e.code}</td><td className="p-3 font-semibold"><button type="button" onClick={() => setSelectedEmployeeId(e.id)} className="text-left text-sky-700 underline decoration-sky-300 underline-offset-4 hover:text-sky-900" aria-label={`Ver información de ${e.name}`}>{e.name}</button></td><td className="p-3">{e.center}</td><td className="p-3">{e.jobTitle} · {e.shift}</td><td className="p-3"><span className={`rounded-full px-2 py-1 text-xs font-bold ${e.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{e.isActive ? "Activo" : "Inactivo"}</span></td>{canManage && <td className="p-3">{e.isActive ? <><button className="mr-3 font-bold text-sky-700" onClick={() => { setEditing(e.id); setEmployeeForm({ code: e.code, name: e.name, center: e.center, jobTitle: e.jobTitle, shift: e.shift }); }}>Editar</button><button className="font-bold text-rose-700" disabled={deleteMutation.isPending} onClick={() => { if (confirm(`¿Desactivar a ${e.name}? Se conservará su historial.`)) deleteMutation.mutate({ id: e.id }); }}>Desactivar</button></> : <button className="font-bold text-sky-700" disabled={reactivateMutation.isPending} onClick={() => reactivateMutation.mutate({ id: e.id })}>Reactivar</button>}</td>}</tr>)}</tbody></table></div></>}
+      {module === "personal" && <>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-2xl font-extrabold text-[#102A43]">Catálogo de Personal</h2>
+          {canManage && !employeeFormOpen && !editing && <Button type="button" className="bg-[#102A43]" onClick={() => { reset(); setEmployeeFormOpen(true); }}><UserRound className="mr-2 h-4 w-4" /> Añadir colaborador</Button>}
+        </div>
+        {(deleteMutation.error || reactivateMutation.error) && <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{deleteMutation.error?.message ?? reactivateMutation.error?.message}</p>}
+        {canManage && (employeeFormOpen || editing !== null) && <form onSubmit={saveEmployee} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 className="font-bold text-[#102A43]">{editing ? "Editar colaborador" : "Nuevo colaborador"}</h3>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <label className="text-xs font-bold text-slate-600">Código de empleado<input required placeholder="Código" value={employeeForm.code} onChange={(e) => setEmployeeForm({ ...employeeForm, code: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" /></label>
+            <label className="text-xs font-bold text-slate-600">Nombre completo<input required placeholder="Nombre completo" value={employeeForm.name} onChange={(e) => setEmployeeForm({ ...employeeForm, name: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" /></label>
+            <label className="text-xs font-bold text-slate-600">Sede<select value={employeeForm.center} onChange={(e) => setEmployeeForm({ ...employeeForm, center: e.target.value as typeof employeeForm.center })} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm"><option value="MANAGUA">Managua</option><option value="ALMACEN">Almacén</option><option value="ESTELI">Estelí</option></select></label>
+            <label className="text-xs font-bold text-slate-600">Puesto<input required placeholder="Puesto" value={employeeForm.jobTitle} onChange={(e) => setEmployeeForm({ ...employeeForm, jobTitle: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" /></label>
+            <label className="text-xs font-bold text-slate-600">Turno<select value={employeeForm.shift} onChange={(e) => setEmployeeForm({ ...employeeForm, shift: e.target.value as typeof employeeForm.shift })} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm"><option value="DIURNO">Diurno</option><option value="NOCTURNO">Nocturno</option></select></label>
+          </div>
+          <div className="flex gap-2"><Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="bg-[#102A43]">{editing ? "Guardar cambios" : "Crear colaborador"}</Button><Button type="button" variant="ghost" onClick={reset}>Cancelar</Button></div>
+          {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
+        </form>}
+        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><table className="w-full min-w-[700px] text-left text-sm"><thead><tr className="border-b text-xs uppercase text-slate-400"><th className="p-3">Código</th><th className="p-3">Colaborador</th><th className="p-3">Sede</th><th className="p-3">Puesto / turno</th><th className="p-3">Estado</th>{canManage && <th className="p-3">Acciones</th>}</tr></thead><tbody className="divide-y">{filteredEmployees.map((e) => <tr key={e.id}><td className="p-3 font-mono">{e.code}</td><td className="p-3 font-semibold"><button type="button" onClick={() => setSelectedEmployeeId(e.id)} className="text-left text-sky-700 underline decoration-sky-300 underline-offset-4 hover:text-sky-900" aria-label={`Ver información de ${e.name}`}>{e.name}</button></td><td className="p-3">{e.center}</td><td className="p-3">{e.jobTitle} · {e.shift}</td><td className="p-3"><span className={`rounded-full px-2 py-1 text-xs font-bold ${e.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{e.isActive ? "Activo" : "Inactivo"}</span></td>{canManage && <td className="p-3">{e.isActive ? <><button className="mr-3 font-bold text-sky-700" onClick={() => { setEditing(e.id); setEmployeeForm({ code: e.code, name: e.name, center: e.center, jobTitle: e.jobTitle, shift: e.shift }); }}>Editar</button><button className="font-bold text-rose-700" disabled={deleteMutation.isPending} onClick={() => { if (confirm(`¿Desactivar a ${e.name}? Se conservará su historial.`)) deleteMutation.mutate({ id: e.id }); }}>Desactivar</button></> : <button className="font-bold text-sky-700" disabled={reactivateMutation.isPending} onClick={() => reactivateMutation.mutate({ id: e.id })}>Reactivar</button>}</td>}</tr>)}</tbody></table></div></>}
       <Dialog open={Boolean(selectedEmployee)} onOpenChange={(open) => { if (!open) setSelectedEmployeeId(null); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
