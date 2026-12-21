@@ -81,6 +81,52 @@ function fmtPct(n: number | null | undefined) {
   return `${(n * 100).toFixed(1)}%`;
 }
 
+const CENTER_META: Record<
+  string,
+  { label: string; pill: string; badge: string; rowBorder: string; dot: string }
+> = {
+  MANAGUA: {
+    label: "Managua",
+    pill: "border-sky-400 bg-sky-100 text-sky-800",
+    badge: "border-sky-200 bg-sky-50 text-sky-800",
+    rowBorder: "border-l-4 border-l-sky-500",
+    dot: "bg-sky-500",
+  },
+  ESTELI: {
+    label: "Estelí",
+    pill: "border-emerald-400 bg-emerald-100 text-emerald-800",
+    badge: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    rowBorder: "border-l-4 border-l-emerald-500",
+    dot: "bg-emerald-500",
+  },
+  ALMACEN: {
+    label: "Almacén",
+    pill: "border-amber-400 bg-amber-100 text-amber-800",
+    badge: "border-amber-200 bg-amber-50 text-amber-800",
+    rowBorder: "border-l-4 border-l-amber-500",
+    dot: "bg-amber-500",
+  },
+};
+
+function centerLabel(center?: string | null) {
+  if (!center) return "—";
+  return CENTER_META[center]?.label ?? center;
+}
+
+function CenterBadge({ center }: { center?: string | null }) {
+  const meta = center ? CENTER_META[center] : undefined;
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+        meta?.badge ?? "border-slate-200 bg-slate-50 text-slate-600"
+      }`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${meta?.dot ?? "bg-slate-400"}`} />
+      {meta?.label ?? center ?? "—"}
+    </span>
+  );
+}
+
 function StatusPill({ status }: { status: string }) {
   const styles: Record<string, string> = {
     COMPLETO: "border-emerald-200 bg-emerald-50 text-emerald-700",
@@ -579,10 +625,14 @@ function AttendanceView({
   const rows = listQuery.data ?? cachedRows ?? [];
   const employees = employeesQuery.data ?? cachedEmployees ?? [];
   const normalizeEmployeeSearch = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const matchingEmployees = employees.filter((employee) =>
+  const availableEmployees = employees.filter(
+    (employee) => employee.isActive || (editingCaptureId !== null && employee.id === capture.employeeId)
+  );
+  const matchingEmployees = availableEmployees.filter((employee) =>
     (captureCenter === "TODAS" || employee.center === captureCenter) &&
     normalizeEmployeeSearch(`${employee.name} ${employee.code}`).includes(normalizeEmployeeSearch(employeeSearch.trim()))
   );
+  const selectedCaptureEmployee = availableEmployees.find((employee) => employee.id === capture.employeeId) ?? null;
   const filteredRows = rows;
 
   useEffect(() => {
@@ -718,20 +768,29 @@ function AttendanceView({
 
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         {isStaff && (
-          <div className="mb-4 flex items-center gap-3">
-            <label className="text-xs font-bold text-slate-500">
-              Centro:
-              <select
-                value={centerFilter}
-                onChange={(e) => setCenterFilter(e.target.value)}
-                className="ml-2 h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-[#102A43]"
+          <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
+            <span className="mr-1 text-xs font-bold text-slate-500">Sede:</span>
+            {(
+              [
+                ["TODOS", "Todas", "border-slate-300 bg-slate-100 text-slate-700", "bg-slate-400"],
+                ["MANAGUA", "Managua", CENTER_META.MANAGUA.pill, CENTER_META.MANAGUA.dot],
+                ["ESTELI", "Estelí", CENTER_META.ESTELI.pill, CENTER_META.ESTELI.dot],
+                ["ALMACEN", "Almacén", CENTER_META.ALMACEN.pill, CENTER_META.ALMACEN.dot],
+              ] as const
+            ).map(([value, label, pillClass, dotClass]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={centerFilter === value}
+                onClick={() => setCenterFilter(value)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition ${pillClass} ${
+                  centerFilter === value ? "ring-2 ring-slate-500 ring-offset-1" : "opacity-70 hover:opacity-100"
+                }`}
               >
-                <option value="TODOS">Todos</option>
-                <option value="ALMACEN">Almacén</option>
-                <option value="MANAGUA">Reparto Managua</option>
-                <option value="ESTELI">Reparto Estelí</option>
-              </select>
-            </label>
+                <span className={`h-2 w-2 rounded-full ${dotClass}`} />
+                {label}
+              </button>
+            ))}
           </div>
         )}
 
@@ -755,14 +814,14 @@ function AttendanceView({
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredRows.map((row) => (
-              <tr key={row.id} className="hover:bg-slate-50">
+              <tr key={row.id} className={`hover:bg-slate-50 ${CENTER_META[row.center]?.rowBorder ?? ""}`}>
                   <td className="px-3 py-3">
                     <p className="font-bold text-[#102A43]">{row.employeeName}</p>
                     <p className="text-[11px] text-slate-400">Cód: {row.employeeCode}</p>
                   </td>
                   <td className="px-3 py-3">
-                    <p className="font-semibold">{row.center}</p>
-                    <p className="text-[10px] text-slate-400">{row.shift}</p>
+                    <CenterBadge center={row.center} />
+                    <p className="mt-1 text-[10px] font-medium text-slate-400">{row.shift}</p>
                   </td>
                   <td className="px-3 py-3"><p>E: {row.date}</p><p>S: {row.exitDate || row.date}</p></td>
                   <td className="px-3 py-3 font-semibold">{row.entryTime || "—"}</td>
@@ -812,16 +871,70 @@ function AttendanceView({
                 <p className="mb-2 font-bold text-slate-500">Sede</p>
                 <div className="flex flex-wrap gap-2">
                   {([
-                    ["TODAS", "Todas", "bg-slate-100 text-slate-700 border-slate-300"],
-                    ["MANAGUA", "Managua", "bg-sky-100 text-sky-800 border-sky-400"],
-                    ["ESTELI", "Estelí", "bg-emerald-100 text-emerald-800 border-emerald-400"],
-                    ["ALMACEN", "Almacén", "bg-amber-100 text-amber-800 border-amber-400"],
-                  ] as const).map(([value, label, color]) => <button key={value} type="button" aria-pressed={captureCenter === value} onClick={() => { setCaptureCenter(value); setEmployeeSearch(""); setCapture((current) => ({ ...current, employeeId: 0 })); }} className={`rounded-full border px-3 py-1.5 font-bold ${color} ${captureCenter === value ? "ring-2 ring-offset-1 ring-slate-500" : "opacity-75"}`}>{label}</button>)}
+                    ["TODAS", "Todas", "bg-slate-100 text-slate-700 border-slate-300", "bg-slate-400"],
+                    ["MANAGUA", "Managua", CENTER_META.MANAGUA.pill, CENTER_META.MANAGUA.dot],
+                    ["ESTELI", "Estelí", CENTER_META.ESTELI.pill, CENTER_META.ESTELI.dot],
+                    ["ALMACEN", "Almacén", CENTER_META.ALMACEN.pill, CENTER_META.ALMACEN.dot],
+                  ] as const).map(([value, label, color, dotClass]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={captureCenter === value}
+                      onClick={() => {
+                        setCaptureCenter(value);
+                        setCapture((current) => {
+                          const currentEmp = availableEmployees.find((employee) => employee.id === current.employeeId);
+                          const stillMatches = value === "TODAS" || currentEmp?.center === value;
+                          return stillMatches ? current : { ...current, employeeId: 0 };
+                        });
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-bold transition ${color} ${
+                        captureCenter === value ? "ring-2 ring-offset-1 ring-slate-500" : "opacity-75 hover:opacity-100"
+                      }`}
+                    >
+                      <span className={`h-2 w-2 rounded-full ${dotClass}`} />
+                      {label}
+                    </button>
+                  ))}
                 </div>
               </div>
               <label className="font-bold text-slate-500 sm:col-span-2">
-                Buscar colaborador por nombre o código
-                <input value={employeeSearch} onChange={(e) => { setEmployeeSearch(e.target.value); setCapture((current) => ({ ...current, employeeId: 0 })); }} placeholder="Escribe un nombre o código" className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-[#102A43]" />
+                <span className="flex items-center justify-between gap-2">
+                  <span>Buscar colaborador por nombre o código</span>
+                  <span className="text-[11px] font-semibold text-slate-400">
+                    {matchingEmployees.length} coincidencia{matchingEmployees.length === 1 ? "" : "s"}
+                  </span>
+                </span>
+                <div className="relative mt-1">
+                  <input
+                    value={employeeSearch}
+                    onChange={(e) => {
+                      const nextSearch = e.target.value;
+                      setEmployeeSearch(nextSearch);
+                      const needle = normalizeEmployeeSearch(nextSearch.trim());
+                      setCapture((current) => {
+                        const currentEmp = availableEmployees.find((employee) => employee.id === current.employeeId);
+                        const stillMatches =
+                          currentEmp &&
+                          (captureCenter === "TODAS" || currentEmp.center === captureCenter) &&
+                          normalizeEmployeeSearch(`${currentEmp.name} ${currentEmp.code}`).includes(needle);
+                        return stillMatches ? current : { ...current, employeeId: 0 };
+                      });
+                    }}
+                    placeholder="Escribe un nombre o código"
+                    className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-3 pr-9 text-sm text-[#102A43]"
+                  />
+                  {employeeSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setEmployeeSearch("")}
+                      aria-label="Limpiar búsqueda"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </label>
               <label className="font-bold text-slate-500 sm:col-span-2">
                 Colaborador
@@ -833,11 +946,19 @@ function AttendanceView({
                   <option value="" disabled>Selecciona un colaborador</option>
                   {matchingEmployees.map((e) => (
                     <option key={e.id} value={e.id}>
-                      {e.code} · {e.name} ({e.center})
+                      {e.code} · {e.name} · {centerLabel(e.center)}
                     </option>
                   ))}
                 </select>
-                {matchingEmployees.length === 0 && <span className="mt-1 block text-amber-700">No hay colaboradores que coincidan.</span>}
+                {selectedCaptureEmployee && (
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-medium text-slate-600">
+                    <span>
+                      <strong className="text-[#102A43]">{selectedCaptureEmployee.name}</strong> · {selectedCaptureEmployee.jobTitle} ({selectedCaptureEmployee.shift})
+                    </span>
+                    <CenterBadge center={selectedCaptureEmployee.center} />
+                  </div>
+                )}
+                {matchingEmployees.length === 0 && <span className="mt-1 block text-amber-700">No hay colaboradores activos que coincidan.</span>}
               </label>
               <label className="font-bold text-slate-500">
                 Fecha de entrada
@@ -947,7 +1068,13 @@ function CatalogsView({ canManage }: { canManage: boolean }) {
       {module === "personal" && <>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-2xl font-extrabold text-[#102A43]">Catálogo de Personal</h2>
-          {canManage && !employeeFormOpen && !editing && <Button type="button" className="bg-[#102A43]" onClick={() => { reset(); setEmployeeFormOpen(true); }}><UserRound className="mr-2 h-4 w-4" /> Añadir colaborador</Button>}
+          {canManage ? (
+            !employeeFormOpen && !editing && <Button type="button" className="bg-[#102A43]" onClick={() => { reset(); setEmployeeFormOpen(true); }}><UserRound className="mr-2 h-4 w-4" /> Añadir colaborador</Button>
+          ) : (
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600">
+              Solo lectura · La gestión de colaboradores requiere perfil Administrador
+            </span>
+          )}
         </div>
         {(deleteMutation.error || reactivateMutation.error) && <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{deleteMutation.error?.message ?? reactivateMutation.error?.message}</p>}
         {canManage && (employeeFormOpen || editing !== null) && <form onSubmit={saveEmployee} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -962,7 +1089,7 @@ function CatalogsView({ canManage }: { canManage: boolean }) {
           <div className="flex gap-2"><Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="bg-[#102A43]">{editing ? "Guardar cambios" : "Crear colaborador"}</Button><Button type="button" variant="ghost" onClick={reset}>Cancelar</Button></div>
           {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
         </form>}
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><table className="w-full min-w-[700px] text-left text-sm"><thead><tr className="border-b text-xs uppercase text-slate-400"><th className="p-3">Código</th><th className="p-3">Colaborador</th><th className="p-3">Sede</th><th className="p-3">Puesto / turno</th><th className="p-3">Estado</th>{canManage && <th className="p-3">Acciones</th>}</tr></thead><tbody className="divide-y">{filteredEmployees.map((e) => <tr key={e.id}><td className="p-3 font-mono">{e.code}</td><td className="p-3 font-semibold"><button type="button" onClick={() => setSelectedEmployeeId(e.id)} className="text-left text-sky-700 underline decoration-sky-300 underline-offset-4 hover:text-sky-900" aria-label={`Ver información de ${e.name}`}>{e.name}</button></td><td className="p-3">{e.center}</td><td className="p-3">{e.jobTitle} · {e.shift}</td><td className="p-3"><span className={`rounded-full px-2 py-1 text-xs font-bold ${e.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{e.isActive ? "Activo" : "Inactivo"}</span></td>{canManage && <td className="p-3">{e.isActive ? <><button className="mr-3 font-bold text-sky-700" onClick={() => { setEditing(e.id); setEmployeeForm({ code: e.code, name: e.name, center: e.center, jobTitle: e.jobTitle, shift: e.shift }); }}>Editar</button><button className="font-bold text-rose-700" disabled={deleteMutation.isPending} onClick={() => { if (confirm(`¿Desactivar a ${e.name}? Se conservará su historial.`)) deleteMutation.mutate({ id: e.id }); }}>Desactivar</button></> : <button className="font-bold text-sky-700" disabled={reactivateMutation.isPending} onClick={() => reactivateMutation.mutate({ id: e.id })}>Reactivar</button>}</td>}</tr>)}</tbody></table></div></>}
+        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><table className="w-full min-w-[700px] text-left text-sm"><thead><tr className="border-b text-xs uppercase text-slate-400"><th className="p-3">Código</th><th className="p-3">Colaborador</th><th className="p-3">Sede</th><th className="p-3">Puesto / turno</th><th className="p-3">Estado</th>{canManage && <th className="p-3">Acciones</th>}</tr></thead><tbody className="divide-y">{filteredEmployees.map((e) => <tr key={e.id} className={CENTER_META[e.center]?.rowBorder ?? ""}><td className="p-3 font-mono">{e.code}</td><td className="p-3 font-semibold"><button type="button" onClick={() => setSelectedEmployeeId(e.id)} className="text-left text-sky-700 underline decoration-sky-300 underline-offset-4 hover:text-sky-900" aria-label={`Ver información de ${e.name}`}>{e.name}</button></td><td className="p-3"><CenterBadge center={e.center} /></td><td className="p-3">{e.jobTitle} · {e.shift}</td><td className="p-3"><span className={`rounded-full px-2 py-1 text-xs font-bold ${e.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{e.isActive ? "Activo" : "Inactivo"}</span></td>{canManage && <td className="p-3">{e.isActive ? <><button className="mr-3 font-bold text-sky-700" onClick={() => { setEmployeeFormOpen(false); setEditing(e.id); setEmployeeForm({ code: e.code, name: e.name, center: e.center, jobTitle: e.jobTitle, shift: e.shift }); }}>Editar</button><button className="font-bold text-rose-700" disabled={deleteMutation.isPending} onClick={() => { if (confirm(`¿Desactivar a ${e.name}? Se conservará su historial.`)) deleteMutation.mutate({ id: e.id }); }}>Desactivar</button></> : <button className="font-bold text-sky-700" disabled={reactivateMutation.isPending} onClick={() => reactivateMutation.mutate({ id: e.id })}>Reactivar</button>}</td>}</tr>)}</tbody></table></div></>}
       <Dialog open={Boolean(selectedEmployee)} onOpenChange={(open) => { if (!open) setSelectedEmployeeId(null); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -977,7 +1104,7 @@ function CatalogsView({ canManage }: { canManage: boolean }) {
             <dl className="grid grid-cols-2 gap-3 text-sm">
               {[
                 ["Código", selectedEmployee.code],
-                ["Sede", selectedEmployee.center],
+                ["Sede", centerLabel(selectedEmployee.center)],
                 ["Puesto", selectedEmployee.jobTitle],
                 ["Turno", selectedEmployee.shift],
               ].map(([label, value]) => <div key={label} className="rounded-lg border border-slate-200 p-3"><dt className="text-xs font-bold text-slate-500">{label}</dt><dd className="mt-1 break-words font-semibold text-[#102A43]">{value}</dd></div>)}
