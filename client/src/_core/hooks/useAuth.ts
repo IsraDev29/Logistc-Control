@@ -54,9 +54,18 @@ export function useAuth() {
     logoutMutation.isPending,
   ]);
 
+  const setAuthenticatedUser = useCallback(
+    async (nextUser: NonNullable<typeof meQuery.data>) => {
+      await utils.auth.me.cancel();
+      utils.auth.me.setData(undefined, nextUser);
+    },
+    [utils]
+  );
+
   return {
     ...state,
     refresh: () => meQuery.refetch(),
+    setUser: setAuthenticatedUser,
     logout,
   };
 }
