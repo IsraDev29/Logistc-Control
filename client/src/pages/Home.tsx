@@ -702,7 +702,7 @@ function AttendanceView({
   };
 
   const totalExtraMinutes = filteredRows.reduce((s, r) => s + (r.overtimeMinutes || 0), 0);
-  const totalMeals = filteredRows.filter((r) => r.breakfastAllowance).length + filteredRows.filter((r) => r.dinnerAllowance).length;
+  const totalWorkedMinutes = filteredRows.reduce((sum, row) => sum + (row.workedMinutes || 0), 0);
 
   return (
     <div className="space-y-6">
@@ -752,7 +752,7 @@ function AttendanceView({
       <div className="grid gap-4 sm:grid-cols-3">
         <MetricCard label="Registros" value={String(filteredRows.length)} note="Mostrados en vista" icon={UsersRound} tone="navy" />
         <MetricCard label="Horas extra" value={formatMinutesToDuration(totalExtraMinutes)} note={fmtMoney((totalExtraMinutes / 60) * 47.08)} icon={Clock3} tone="amber" />
-        <MetricCard label="Viáticos" value={fmtMoney(totalMeals * 90)} note={`${totalMeals} comidas (<=06:00 / >=18:00)`} icon={CircleDollarSign} tone="sky" />
+        <MetricCard label="Horas laboradas" value={formatMinutesToDuration(totalWorkedMinutes)} note="Total de registros mostrados" icon={Clock3} tone="sky" />
       </div>
 
       {listQuery.isError && <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">No se pudieron consultar los registros de asistencia en la base de datos. La aplicación no mostrará datos de demostración como si fueran registros reales. Revisa la conexión de NeonDB.</div>}
@@ -853,16 +853,16 @@ function AttendanceView({
       </div>
 
       {captureOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#102A43]/55 px-4 py-6 backdrop-blur-sm">
-          <div className="w-full max-w-xl rounded-3xl bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#102A43]/55 p-4 backdrop-blur-sm">
+          <div role="dialog" aria-modal="true" aria-labelledby="attendance-capture-title" className="my-auto max-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-xl overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 shadow-2xl sm:rounded-3xl sm:p-6">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#2C7A9B]">
                   {editingCaptureId ? "Corrección de registro guardado" : online ? "Guardado directo en BD" : "Guardado offline en cola local"}
                 </p>
-                <h3 className="mt-1 text-xl font-extrabold text-[#102A43]">{editingCaptureId ? "Corregir asistencia" : "Registrar asistencia"}</h3>
+                <h3 id="attendance-capture-title" className="mt-1 text-xl font-extrabold text-[#102A43]">{editingCaptureId ? "Corregir asistencia" : "Registrar asistencia"}</h3>
               </div>
-              <button onClick={() => setCaptureOpen(false)} className="rounded-xl p-2 text-slate-400 hover:bg-slate-100">
+              <button type="button" aria-label="Cerrar formulario" onClick={() => setCaptureOpen(false)} className="rounded-xl p-2 text-slate-400 hover:bg-slate-100">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -965,7 +965,7 @@ function AttendanceView({
                 <input type="date" value={capture.date} onChange={(e) => setCapture({ ...capture, date: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-[#102A43]" />
               </label>
               <label className="font-bold text-slate-500">Fecha de salida<input type="date" value={capture.exitDate} min={capture.date} max={new Date(new Date(`${capture.date}T12:00:00`).getTime() + 86400000).toISOString().slice(0, 10)} onChange={(e) => setCapture({ ...capture, exitDate: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-[#102A43]" /></label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid min-w-0 grid-cols-2 gap-2 sm:col-span-2">
                 <label className="font-bold text-slate-500">
                   Entrada
                   <input type="time" value={capture.entryTime} onChange={(e) => setCapture({ ...capture, entryTime: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-[#102A43]" />
@@ -987,7 +987,7 @@ function AttendanceView({
               <b>{previewCalc.dinnerAllowance ? "Sí (>=18:00)" : "No"}</b>
             </div>
             {captureError && <p className="mt-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{captureError}</p>}
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="sticky bottom-0 mt-5 flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-white py-3">
               <Button variant="ghost" onClick={() => { setCaptureOpen(false); setEditingCaptureId(null); }}>Cancelar</Button>
               <Button onClick={saveCapture} disabled={captureMutation.isPending || updateCaptureMutation.isPending} className="bg-[#102A43] hover:bg-[#183B5A]">
                 <Check className="mr-1.5 h-4 w-4" /> {editingCaptureId ? "Guardar corrección" : "Guardar captura"}
