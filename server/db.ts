@@ -1,8 +1,7 @@
-import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { Prisma, PrismaClient, type CatalogCategory } from "../generated/prisma";
-import { PrismaNeon } from "@prisma/adapter-neon";
+import { PrismaNeonHTTP } from "@prisma/adapter-neon";
 import { ENV } from "./_core/env";
 import {
   calculateAttendance,
@@ -38,35 +37,8 @@ function isConfiguredPostgresUrl(url: string | undefined): url is string {
   return trimmed.startsWith("postgres://") || trimmed.startsWith("postgresql://");
 }
 
-type RequestDbStore = {
-  client: PrismaClient | null;
-  checked: boolean;
-};
-
-const requestDbStorage = new AsyncLocalStorage<RequestDbStore>();
-
 let _db: PrismaClient | null = null;
 let _dbChecked = false;
-
-export function createRequestDbScope() {
-  const store: RequestDbStore = { client: null, checked: false };
-  return {
-    run<T>(fn: () => T): T {
-      return requestDbStorage.run(store, fn);
-    },
-    async dispose(): Promise<void> {
-      const instance = store.client;
-      store.client = null;
-      if (instance) {
-        try {
-          await instance.$disconnect();
-        } catch (error) {
-          console.error("[Database] Error cerrando cliente Prisma por request:", error);
-        }
-      }
-    },
-  };
-}
 
 function safeEqualSecret(a: string, b: string): boolean {
   const hashA = createHash("sha256").update(a).digest();
@@ -84,16 +56,9 @@ function assertMemoryFallbackAllowed() {
 }
 
 export async function getDb() {
-  const requestStore = requestDbStorage.getStore();
-  if (requestStore) {
-    if (requestStore.client) return requestStore.client;
-    if (requestStore.checked) return null;
-    requestStore.checked = true;
-  } else {
-    if (_db) return _db;
-    if (_dbChecked) return null;
-    _dbChecked = true;
-  }
+  if (_db) return _db;
+  if (_dbChecked) return null;
+  _dbChecked = true;
 
   const url = process.env.DATABASE_URL;
   if (!isConfiguredPostgresUrl(url)) {
@@ -110,28 +75,16 @@ export async function getDb() {
   }
 
   try {
-    const adapter = new PrismaNeon(
-      { connectionString: url },
-      {
-        onPoolError: (error) => {
-          console.error("[Database] Error en pool NeonDB:", error);
-        },
-      }
-    );
+    // Use Neon's stateless HTTP driver (fetch per query) so a single cached
+    // PrismaClient works on Cloudflare Workers without cross-request WebSocket
+    // I/O (Error 1101) or per-request client init CPU limits (Error 1102).
+    const adapter = new PrismaNeonHTTP(url, {});
     const instance = new PrismaClient({ adapter, log: ["error"] });
-    if (requestStore) {
-      requestStore.client = instance;
-    } else {
-      _db = instance;
-    }
+    _db = instance;
     return instance;
   } catch (error) {
     console.error("[Database] Error conectando a PostgreSQL/NeonDB:", error);
-    if (requestStore) {
-      requestStore.client = null;
-    } else {
-      _db = null;
-    }
+    _db = null;
     throw new TRPCError({
       code: "INTERNAL_SERVER_ERROR",
       message: "No se pudo conectar a la base de datos.",
@@ -840,24 +793,34 @@ export async function saveDeliveryPlan(input: DeliveryPlanDraft, actorName: stri
       include: { assignments: { orderBy: { id: "asc" } } },
     });
     previous = before;
-    saved = await client.deliveryPlan.upsert({
-      where: { date_center: { date: input.date, center: input.center } },
-      create: {
-        date: input.date,
-        center: input.center,
-        rotators: input.rotators,
-        vacationCoverage: input.vacationCoverage,
-        createdBy: actorName,
-        updatedBy: actorName,
-        assignments: { create: input.assignments },
-      },
-      update: {
-        updatedBy: actorName,
-        publishedAt: new Date(),
-        rotators: input.rotators,
-        vacationCoverage: input.vacationCoverage,
-        assignments: { deleteMany: {}, create: input.assignments },
-      },
+    const basePlan = before
+      ? await client.deliveryPlan.update({
+          where: { id: before.id },
+          data: {
+            updatedBy: actorName,
+            publishedAt: new Date(),
+            rotators: input.rotators,
+            vacationCoverage: input.vacationCoverage,
+          },
+        })
+      : await client.deliveryPlan.create({
+          data: {
+            date: input.date,
+            center: input.center,
+            rotators: input.rotators,
+            vacationCoverage: input.vacationCoverage,
+            createdBy: actorName,
+            updatedBy: actorName,
+          },
+        });
+    await client.deliveryPlanAssignment.deleteMany({ where: { planId: basePlan.id } });
+    if (input.assignments.length > 0) {
+      await client.deliveryPlanAssignment.createMany({
+        data: input.assignments.map((assignment) => ({ ...assignment, planId: basePlan.id })),
+      });
+    }
+    saved = await client.deliveryPlan.findUniqueOrThrow({
+      where: { id: basePlan.id },
       include: { assignments: { orderBy: [{ channel: "asc" }, { id: "asc" }] } },
     });
   } else {
@@ -1388,13 +1351,37 @@ export async function saveDeliveryRoute(input: {
       const updateData = previous
         ? { ...payload, clientSyncId: previous.clientSyncId, createdByUserId: previous.createdByUserId, createdBy: previous.createdBy }
         : payload;
-      const inserted = await db.$transaction(async (tx) => {
-        if (sibling) {
-          const remaining = unitCapacity - capacity;
-          await tx.deliveryRoute.update({ where: { id: sibling.id }, data: { capacity: remaining, unitCapacity, capacityGroupId, capacityPct: safeDivide(sibling.invoicedPresale, remaining) } });
+      const prevSibling = sibling
+        ? {
+            capacity: sibling.capacity,
+            unitCapacity: sibling.unitCapacity,
+            capacityGroupId: sibling.capacityGroupId,
+            capacityPct: sibling.capacityPct,
+          }
+        : null;
+      if (sibling) {
+        const remaining = unitCapacity - capacity;
+        await db.deliveryRoute.update({
+          where: { id: sibling.id },
+          data: {
+            capacity: remaining,
+            unitCapacity,
+            capacityGroupId,
+            capacityPct: safeDivide(sibling.invoicedPresale, remaining),
+          },
+        });
+      }
+      let inserted;
+      try {
+        inserted = input.id
+          ? await db.deliveryRoute.update({ where: { id: input.id }, data: updateData })
+          : await db.deliveryRoute.create({ data: payload });
+      } catch (writeError) {
+        if (sibling && prevSibling) {
+          await db.deliveryRoute.update({ where: { id: sibling.id }, data: prevSibling }).catch(() => {});
         }
-        return input.id ? tx.deliveryRoute.update({ where: { id: input.id }, data: updateData }) : tx.deliveryRoute.create({ data: payload });
-      });
+        throw writeError;
+      }
       if (input.actorName && input.actorRole) await addAuditLog({ userId: input.actorUserId ?? null, userName: input.actorName, userRole: input.actorRole, action: input.id ? "Corrigió ruta de efectividad" : "Registró ruta de efectividad", entityType: "Efectividad de entrega", entityId: String(inserted.id), previousValue: previous ? JSON.stringify(previous) : null, newValue: JSON.stringify(inserted), reason: "Corrección/captura operativa" });
       return inserted;
     } catch (err) {
@@ -1418,21 +1405,46 @@ export async function saveDeliveryRoute(input: {
 export async function deleteDeliveryRoute(id: number, actorName: string, actorRole: string, actorUserId?: number) {
   const client = await getDb();
   let previous;
-  if (client) previous = await client.$transaction(async (tx) => {
-    const row = await tx.deliveryRoute.findUnique({ where: { id } });
+  if (client) {
+    const row = await client.deliveryRoute.findUnique({ where: { id } });
     if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "La ruta de efectividad no existe." });
     assertRecordOwner(row.createdByUserId, actorRole, actorUserId, "la ruta de efectividad");
+    let otherToRestore: {
+      id: number;
+      data: { capacity: number; unitCapacity: number | null; capacityGroupId: string | null; capacityPct: number | null };
+    } | null = null;
     if (row.capacityGroupId) {
-      const other = await tx.deliveryRoute.findFirst({ where: { capacityGroupId: row.capacityGroupId, id: { not: id } } });
+      const other = await client.deliveryRoute.findFirst({ where: { capacityGroupId: row.capacityGroupId, id: { not: id } } });
       if (other) {
         assertRecordOwner(other.createdByUserId, actorRole, actorUserId, "la ruta vinculada");
-        if ((row.driverCount > 0 || row.assistantCount > 0) && other.driverCount === 0 && other.assistantCount === 0) throw new Error("Elimina primero la ruta secundaria para conservar el personal de la unidad.");
+        if ((row.driverCount > 0 || row.assistantCount > 0) && other.driverCount === 0 && other.assistantCount === 0) {
+          throw new Error("Elimina primero la ruta secundaria para conservar el personal de la unidad.");
+        }
+        otherToRestore = {
+          id: other.id,
+          data: {
+            capacity: other.capacity,
+            unitCapacity: other.unitCapacity,
+            capacityGroupId: other.capacityGroupId,
+            capacityPct: other.capacityPct,
+          },
+        };
         const capacity = row.unitCapacity ?? other.unitCapacity ?? row.capacity + other.capacity;
-        await tx.deliveryRoute.update({ where: { id: other.id }, data: { capacity, unitCapacity: capacity, capacityGroupId: null, capacityPct: safeDivide(other.invoicedPresale, capacity) } });
+        await client.deliveryRoute.update({
+          where: { id: other.id },
+          data: { capacity, unitCapacity: capacity, capacityGroupId: null, capacityPct: safeDivide(other.invoicedPresale, capacity) },
+        });
       }
     }
-    return tx.deliveryRoute.delete({ where: { id } });
-  });
+    try {
+      previous = await client.deliveryRoute.delete({ where: { id } });
+    } catch (deleteError) {
+      if (otherToRestore) {
+        await client.deliveryRoute.update({ where: { id: otherToRestore.id }, data: otherToRestore.data }).catch(() => {});
+      }
+      throw deleteError;
+    }
+  }
   else {
     const index = memoryDeliveryRoutes.findIndex((row) => row.id === id);
     if (index < 0) throw new TRPCError({ code: "NOT_FOUND", message: "La ruta de efectividad no existe." });

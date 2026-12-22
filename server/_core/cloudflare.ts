@@ -6,7 +6,6 @@ import { publicAppScript } from "./publicConfig";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { applySecurityHeaders } from "./securityHeaders";
-import { createRequestDbScope } from "../db";
 
 const app = express();
 applySecurityHeaders(app);
@@ -15,22 +14,6 @@ applySecurityHeaders(app);
 app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
 app.get("/api/platform/config.js", (_req, res) => {
   res.set("Cache-Control", "no-store").type("application/javascript").send(publicAppScript());
-});
-// Keep Prisma/Neon WebSocket pools isolated per request in Cloudflare Workers
-// to prevent cross-request I/O exceptions (Error 1101).
-app.use("/api/trpc", (_req, res, next) => {
-  const scope = createRequestDbScope();
-  let disposed = false;
-  const cleanup = () => {
-    if (disposed) return;
-    disposed = true;
-    void scope.dispose();
-  };
-  res.once("finish", cleanup);
-  res.once("close", cleanup);
-  scope.run(() => {
-    next();
-  });
 });
 app.use(
   "/api/trpc",
