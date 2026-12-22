@@ -396,6 +396,58 @@ export const TRUCK_CAPACITIES: Record<string, number> = {
   FURGON: 1500000,
 };
 
+export interface DeliveryGroupPreset {
+  cd: "DISMANA" | "ESTELI";
+  deliveryGroup: string;
+  hhRoute: string;
+  channel: "MAYOREO" | "MODERNO" | "OPERADORES";
+  truckType: "HINO" | "ISUZU" | "JAC" | "FLETE" | "FURGON";
+  driverCount: number;
+  assistantCount: number;
+  capacity: number;
+  presaleCode: string;
+}
+
+/**
+ * Perfiles canónicos de grupos de reparto tomados de NeonDB (delivery_routes)
+ * para mantener exactamente los mismos nombres de transportistas y autocompletar
+ * CD, HH, canal, unidad, capacidad, tripulación y código de preventa.
+ */
+export const DELIVERY_GROUP_PRESETS: readonly DeliveryGroupPreset[] = [
+  // DISMANA
+  { cd: "DISMANA", deliveryGroup: "Anner", hhRoute: "MANSR02", channel: "MODERNO", truckType: "ISUZU", driverCount: 1, assistantCount: 1, capacity: 90000, presaleCode: "MANR02" },
+  { cd: "DISMANA", deliveryGroup: "Carlos", hhRoute: "MANMR10", channel: "MAYOREO", truckType: "HINO", driverCount: 1, assistantCount: 2, capacity: 350000, presaleCode: "MANMP03" },
+  { cd: "DISMANA", deliveryGroup: "Elder", hhRoute: "MANMR02", channel: "MAYOREO", truckType: "HINO", driverCount: 1, assistantCount: 2, capacity: 350000, presaleCode: "MANMP01" },
+  { cd: "DISMANA", deliveryGroup: "Helmut", hhRoute: "MANMR08", channel: "MAYOREO", truckType: "HINO", driverCount: 1, assistantCount: 2, capacity: 350000, presaleCode: "MANMP05" },
+  { cd: "DISMANA", deliveryGroup: "Jimy", hhRoute: "MANMR12", channel: "MAYOREO", truckType: "HINO", driverCount: 1, assistantCount: 2, capacity: 350000, presaleCode: "MANMP02" },
+  { cd: "DISMANA", deliveryGroup: "Josue", hhRoute: "MANMR11", channel: "MAYOREO", truckType: "HINO", driverCount: 1, assistantCount: 2, capacity: 350000, presaleCode: "MANMP01" },
+  { cd: "DISMANA", deliveryGroup: "Tercero", hhRoute: "N/C", channel: "MODERNO", truckType: "FLETE", driverCount: 0, assistantCount: 0, capacity: 500000, presaleCode: "CENTRALIZADO" },
+  { cd: "DISMANA", deliveryGroup: "Tercero Furgon", hhRoute: "N/C", channel: "OPERADORES", truckType: "FURGON", driverCount: 0, assistantCount: 0, capacity: 1500000, presaleCode: "OI" },
+  { cd: "DISMANA", deliveryGroup: "Walter G", hhRoute: "MANMR09", channel: "MAYOREO", truckType: "HINO", driverCount: 1, assistantCount: 2, capacity: 350000, presaleCode: "MANMP03" },
+  { cd: "DISMANA", deliveryGroup: "Wilber", hhRoute: "MANSR01", channel: "MODERNO", truckType: "JAC", driverCount: 1, assistantCount: 1, capacity: 100000, presaleCode: "MANR01" },
+  { cd: "DISMANA", deliveryGroup: "William", hhRoute: "MANMR05", channel: "MAYOREO", truckType: "HINO", driverCount: 1, assistantCount: 2, capacity: 350000, presaleCode: "ORIENTAL" },
+  // ESTELI
+  { cd: "ESTELI", deliveryGroup: "Deyvin", hhRoute: "ESTMR03", channel: "MAYOREO", truckType: "HINO", driverCount: 1, assistantCount: 1, capacity: 350000, presaleCode: "ESTMP01" },
+  { cd: "ESTELI", deliveryGroup: "Edwin", hhRoute: "ESTMR04", channel: "MAYOREO", truckType: "HINO", driverCount: 1, assistantCount: 1, capacity: 350000, presaleCode: "ESTMP02" },
+  { cd: "ESTELI", deliveryGroup: "Geovany", hhRoute: "ESTMR01", channel: "MAYOREO", truckType: "HINO", driverCount: 1, assistantCount: 1, capacity: 350000, presaleCode: "ESTMP02" },
+  { cd: "ESTELI", deliveryGroup: "Luis L", hhRoute: "ESTSR01", channel: "MAYOREO", truckType: "HINO", driverCount: 1, assistantCount: 1, capacity: 350000, presaleCode: "ESTMP01" },
+  { cd: "ESTELI", deliveryGroup: "Ramon", hhRoute: "ESTMR02", channel: "MAYOREO", truckType: "HINO", driverCount: 1, assistantCount: 1, capacity: 350000, presaleCode: "ESTMP02" },
+  { cd: "ESTELI", deliveryGroup: "Tercero", hhRoute: "N/C", channel: "OPERADORES", truckType: "FLETE", driverCount: 0, assistantCount: 0, capacity: 500000, presaleCode: "OI" },
+];
+
+export function lookupDeliveryGroupPreset(deliveryGroup: string, cd?: string): DeliveryGroupPreset | undefined {
+  const key = normalizeDestinationKey(deliveryGroup);
+  if (!key) return undefined;
+  const cdKey = cd ? normalizeDestinationKey(cd) : "";
+  if (cdKey) {
+    const exact = DELIVERY_GROUP_PRESETS.find(
+      (preset) => normalizeDestinationKey(preset.deliveryGroup) === key && normalizeDestinationKey(preset.cd) === cdKey
+    );
+    if (exact) return exact;
+  }
+  return DELIVERY_GROUP_PRESETS.find((preset) => normalizeDestinationKey(preset.deliveryGroup) === key);
+}
+
 export interface DeliveryRouteInput {
   date: string;
   driverCount: number;

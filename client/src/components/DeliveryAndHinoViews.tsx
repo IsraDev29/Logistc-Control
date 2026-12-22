@@ -3,10 +3,13 @@ import { Button } from "@/components/ui/button";
 import { TablePagination } from "@/components/TablePagination";
 import { trpc } from "@/lib/trpc";
 import {
+  calculateDeliveryRoute,
   calculateHinoTrip,
   DEFAULT_FORMULA_PARAMS,
+  DELIVERY_GROUP_PRESETS,
   deriveAccountAndCd,
   HINO_DESTINATION_PRESETS,
+  lookupDeliveryGroupPreset,
   lookupHinoDestinationPreset,
   normalizeDestinationKey,
   formatMinutesToDuration,
@@ -437,6 +440,7 @@ export function HinoFleteView() {
 export function EfectividadView() {
   const utils = trpc.useUtils();
   const catalogQuery = trpc.catalogs.list.useQuery();
+  const paramsQuery = trpc.parameters.list.useQuery();
   const [filters, setFilters] = useState({ fromDate: "", toDate: "", search: "" });
   const [printMode, setPrintMode] = useState(false);
   const [page, setPage] = useState(0);
@@ -502,6 +506,87 @@ export function EfectividadView() {
   const unitEntries = catalogEntries.filter((entry) => entry.category === "unit");
   const destinationEntries = catalogEntries.filter((entry) => entry.category === "destination");
   const returnReasonEntries = catalogEntries.filter((entry) => entry.category === "return_reason");
+
+  const deliveryGroupOptions = Array.from(
+    new Set(DELIVERY_GROUP_PRESETS.map((preset) => preset.deliveryGroup))
+  );
+  const matchedDeliveryGroup = lookupDeliveryGroupPreset(form.deliveryGroup, form.cd);
+  const handleDeliveryGroupChange = (value: string, cdOverride?: string) => {
+    const preset = lookupDeliveryGroupPreset(value, cdOverride ?? form.cd);
+    if (!preset) {
+      setForm((prev) => ({ ...prev, deliveryGroup: value }));
+      return;
+    }
+    setForm((prev) => {
+      const keepShared = Boolean(prev.sharedWithId || editingGroup);
+      const nextCapacity = keepShared ? Math.min(prev.capacity, preset.capacity) : preset.capacity;
+      return {
+        ...prev,
+        deliveryGroup: value,
+        cd: cdOverride ?? preset.cd,
+        hhRoute: preset.hhRoute,
+        channel: preset.channel,
+        truckType: preset.truckType,
+        unitCapacity: preset.capacity,
+        capacity: nextCapacity,
+        sharedWithId: prev.sharedWithId && prev.truckType !== preset.truckType ? undefined : prev.sharedWithId,
+        presaleCode: preset.presaleCode,
+        driverCount: prev.sharedWithId ? 0 : preset.driverCount,
+        assistantCount: prev.sharedWithId ? 0 : preset.assistantCount,
+      };
+    });
+  };
+  const handleDeliveryGroupBlur = () => {
+    const preset = lookupDeliveryGroupPreset(form.deliveryGroup, form.cd);
+    if (preset && form.deliveryGroup !== preset.deliveryGroup) {
+      setForm((prev) => ({ ...prev, deliveryGroup: preset.deliveryGroup }));
+    }
+  };
+  const handleCdChange = (cd: string) => {
+    const preset = lookupDeliveryGroupPreset(form.deliveryGroup, cd);
+    if (preset && preset.cd === cd && normalizeDestinationKey(form.deliveryGroup) === "tercero") {
+      handleDeliveryGroupChange(preset.deliveryGroup, cd);
+      return;
+    }
+    setForm((prev) => ({ ...prev, cd }));
+  };
+  const closeDeliveryModal = () => {
+    createMutation.reset();
+    updateMutation.reset();
+    setOpen(false);
+    setEditingId(null);
+    setEditingGroup(false);
+  };
+  const paramMap = new Map((paramsQuery.data ?? []).map((p) => [p.key, p.value]));
+  const deliveryPreview = calculateDeliveryRoute(
+    {
+      date: form.date,
+      driverCount: form.sharedWithId ? 0 : form.driverCount,
+      assistantCount: form.sharedWithId ? 0 : form.assistantCount,
+      truckType: form.truckType,
+      capacity: form.capacity,
+      invoicedPresale: form.invoicedPresale,
+      clientsCount: form.clientsCount,
+      routeStart: form.routeStart || null,
+      routeEnd: form.routeEnd || null,
+      km: form.km,
+      externalFreightCost: form.externalFreightCost,
+      returnAmount: form.returnAmount,
+      completeDeliveries: form.completeDeliveries,
+    },
+    {
+      ...DEFAULT_FORMULA_PARAMS,
+      dailyRouteSalary: paramMap.get("salario_diario_ruta") ?? DEFAULT_FORMULA_PARAMS.dailyRouteSalary,
+      mealAllowanceAmount: paramMap.get("viatico_alimentacion") ?? DEFAULT_FORMULA_PARAMS.mealAllowanceAmount,
+      routeOvertimeHourlyRate: paramMap.get("tarifa_hora_extra_ruta") ?? DEFAULT_FORMULA_PARAMS.routeOvertimeHourlyRate,
+      fuelPricePerLiter: paramMap.get("precio_litro") ?? DEFAULT_FORMULA_PARAMS.fuelPricePerLiter,
+      deliveryYieldKmPerGallon: paramMap.get("rendimiento_entrega") ?? DEFAULT_FORMULA_PARAMS.deliveryYieldKmPerGallon,
+      cpkHino: paramMap.get("cpk_hino") ?? DEFAULT_FORMULA_PARAMS.cpkHino,
+      cpkIsuzu: paramMap.get("cpk_isuzu") ?? DEFAULT_FORMULA_PARAMS.cpkIsuzu,
+      cpkJac: paramMap.get("cpk_jac") ?? DEFAULT_FORMULA_PARAMS.cpkJac,
+      avgBoxPrice: paramMap.get("precio_caja_promedio") ?? DEFAULT_FORMULA_PARAMS.avgBoxPrice,
+    }
+  );
 
   const kpiCards = [
     { label: "Efectividad de Entrega", value: fmtPct(kpis?.effectiveness), note: "(Preventa - Dev) / Preventa", icon: PackageCheck },
@@ -670,7 +755,7 @@ export function EfectividadView() {
           <div className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-extrabold text-[#102A43]">{editingId ? "Corregir ruta de efectividad" : "Registrar ruta de efectividad"}</h3>
-              <button onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
+              <button onClick={closeDeliveryModal} aria-label="Cerrar formulario" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -679,8 +764,37 @@ export function EfectividadView() {
                 Fecha
                 <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
               </label>
-              <label className="font-bold text-slate-500">Centro de distribución<input value={form.cd} onChange={(e) => setForm({ ...form, cd: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
-              <label className="font-bold text-slate-500">Grupo de reparto<input value={form.deliveryGroup} onChange={(e) => setForm({ ...form, deliveryGroup: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+              <label className="font-bold text-slate-500">
+                Grupo de reparto
+                <input
+                  list="delivery-groups"
+                  value={form.deliveryGroup}
+                  onChange={(e) => handleDeliveryGroupChange(e.target.value)}
+                  onBlur={handleDeliveryGroupBlur}
+                  placeholder="Selecciona o escribe el transportista"
+                  className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]"
+                />
+                <datalist id="delivery-groups">
+                  {deliveryGroupOptions.map((name) => {
+                    const presets = DELIVERY_GROUP_PRESETS.filter((p) => p.deliveryGroup === name);
+                    const desc = presets.map((p) => `${p.cd} · ${p.hhRoute} · ${p.truckType} · ${p.channel}`).join(" / ");
+                    return <option key={name} value={name}>{desc}</option>;
+                  })}
+                </datalist>
+                {matchedDeliveryGroup && (
+                  <span className="mt-1 block text-[10px] font-semibold text-emerald-700">
+                    Perfil automático: {matchedDeliveryGroup.cd} · {matchedDeliveryGroup.hhRoute} · {matchedDeliveryGroup.truckType} · {matchedDeliveryGroup.driverCount} cond / {matchedDeliveryGroup.assistantCount} aux
+                  </span>
+                )}
+              </label>
+              <label className="font-bold text-slate-500">
+                Centro de distribución
+                <select value={form.cd} onChange={(e) => handleCdChange(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]">
+                  <option value="DISMANA">DISMANA</option>
+                  <option value="ESTELI">ESTELI</option>
+                  {!["DISMANA", "ESTELI"].includes(form.cd) && <option value={form.cd}>{form.cd}</option>}
+                </select>
+              </label>
               <label className="font-bold text-slate-500">
                 Canal
                 <select value={form.channel} onChange={(e) => setForm({ ...form, channel: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]">
@@ -718,7 +832,7 @@ export function EfectividadView() {
                 Entregas completas
                 <input type="number" value={form.completeDeliveries} onChange={(e) => setForm({ ...form, completeDeliveries: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
               </label>
-              <label className="font-bold text-slate-500">Destino del catálogo<select value="" onChange={(e) => { const entry = destinationEntries.find((item) => item.code === e.target.value); if (!entry) return; const route = /^([A-Z0-9]+)-R\d+$/.exec(entry.code); setForm({ ...form, destination: entry.name, ...(route ? { presaleCode: route[1] } : {}) }); }} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]"><option value="">Seleccionar destino</option>{destinationEntries.map((entry) => <option key={entry.id} value={entry.code}>{entry.code} · {entry.name}</option>)}</select></label><label className="font-bold text-slate-500">Destino<input value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+              <label className="font-bold text-slate-500">Destino del catálogo<select value="" onChange={(e) => { const entry = destinationEntries.find((item) => item.code === e.target.value); if (!entry) return; const route = /^([A-Z0-9]+)-R\d+$/.exec(entry.code); setForm({ ...form, destination: entry.name, ...(route ? { presaleCode: route[1] } : {}), ...(entry.numericValue !== null && entry.numericValue !== undefined ? { km: entry.numericValue } : {}) }); }} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]"><option value="">Seleccionar destino</option>{destinationEntries.map((entry) => <option key={entry.id} value={entry.code}>{entry.code} · {entry.name}</option>)}</select></label><label className="font-bold text-slate-500">Destino<input value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
               <label className="font-bold text-slate-500">Código de HH<input value={form.hhRoute} onChange={(e) => setForm({ ...form, hhRoute: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
               <label className="font-bold text-slate-500">Código de preventa<input value={form.presaleCode} onChange={(e) => setForm({ ...form, presaleCode: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
               <label className="font-bold text-slate-500">Conductores<input type="number" min="0" disabled={Boolean(form.sharedWithId)} value={form.sharedWithId ? 0 : form.driverCount} onChange={(e) => setForm({ ...form, driverCount: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
@@ -735,9 +849,23 @@ export function EfectividadView() {
                 </div>
               </label>
             </div>
+            <div className="mt-4 grid gap-2 rounded-xl bg-[#F6F8FA] p-3 text-xs sm:grid-cols-3 lg:grid-cols-4">
+              <p>Semana: <b>{deliveryPreview.week}</b></p>
+              <p>Tiempo total: <b>{formatMinutesToDuration(deliveryPreview.totalMinutes)}</b></p>
+              <p>Efectividad: <b>{fmtPct(deliveryPreview.deliveryEffectiveness)}</b></p>
+              <p>OTIF / Cap.: <b>{fmtPct(deliveryPreview.otif)} · {fmtPct(deliveryPreview.capacityPct)}</b></p>
+              <p>CPK / Flete: <b>{fmtMoney(deliveryPreview.cpkFreightCost)}</b></p>
+              <p>Combustible: <b>{fmtMoney(deliveryPreview.fuelCostPerKm)}</b></p>
+              <p>Salario base: <b>{fmtMoney(deliveryPreview.baseSalary)}</b></p>
+              <p>Viáticos D/C: <b>{fmtMoney(deliveryPreview.breakfastAllowance)} / {fmtMoney(deliveryPreview.dinnerAllowance)}</b></p>
+              <p>Horas extra: <b>{fmtMoney(deliveryPreview.overtimeCost)}</b></p>
+              <p>Costo ruta: <b>{fmtMoney(deliveryPreview.totalRouteCost)}</b></p>
+              <p>Rentab./KM: <b>{fmtMoney(deliveryPreview.profitabilityPerKm)}</b></p>
+              <p>Estado: <b>{deliveryPreview.profitabilityStatus || "SIN KM"}</b></p>
+            </div>
             {(createMutation.error || updateMutation.error) && <p className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{createMutation.error?.message ?? updateMutation.error?.message}</p>}
             <div className="mt-5 flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => { setOpen(false); setEditingId(null); }}>Cancelar</Button>
+              <Button variant="ghost" onClick={closeDeliveryModal}>Cancelar</Button>
               <Button onClick={() => editingId ? updateMutation.mutate({ ...form, id: editingId }) : createMutation.mutate(form)} disabled={createMutation.isPending || updateMutation.isPending} className="bg-[#102A43] hover:bg-[#183B5A]">
                 <Check className="mr-1.5 h-4 w-4" /> {editingId ? "Guardar corrección" : "Guardar ruta"}
               </Button>

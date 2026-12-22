@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   calculateHinoTrip,
+  DELIVERY_GROUP_PRESETS,
   HINO_DESTINATION_PRESETS,
+  lookupDeliveryGroupPreset,
   lookupHinoDestinationPreset,
 } from "@shared/formulas";
 import type { TrpcContext } from "./_core/context";
@@ -226,6 +228,44 @@ describe("auditor data isolation", () => {
     expect(computed.account).toBe("61100010");
     expect(computed.cd).toBe("ESTELI");
     expect(computed.month).toBe("ENERO");
+  });
+
+  it("matches canonical delivery group presets consistently across DISMANA and ESTELI", () => {
+    expect(DELIVERY_GROUP_PRESETS).toHaveLength(17);
+    expect(lookupDeliveryGroupPreset("  jimy  ")).toMatchObject({
+      cd: "DISMANA",
+      deliveryGroup: "Jimy",
+      hhRoute: "MANMR12",
+      truckType: "HINO",
+      capacity: 350000,
+      driverCount: 1,
+      assistantCount: 2,
+      channel: "MAYOREO",
+      presaleCode: "MANMP02",
+    });
+    expect(lookupDeliveryGroupPreset("tercero", "DISMANA")).toMatchObject({
+      cd: "DISMANA",
+      deliveryGroup: "Tercero",
+      channel: "MODERNO",
+      presaleCode: "CENTRALIZADO",
+    });
+    expect(lookupDeliveryGroupPreset("tercero", "ESTELI")).toMatchObject({
+      cd: "ESTELI",
+      deliveryGroup: "Tercero",
+      channel: "OPERADORES",
+      presaleCode: "OI",
+    });
+    expect(lookupDeliveryGroupPreset("walter g")).toMatchObject({
+      cd: "DISMANA",
+      deliveryGroup: "Walter G",
+      hhRoute: "MANMR09",
+    });
+    expect(lookupDeliveryGroupPreset("luis l")).toMatchObject({
+      cd: "ESTELI",
+      deliveryGroup: "Luis L",
+      hhRoute: "ESTSR01",
+    });
+    expect(lookupDeliveryGroupPreset("desconocido")).toBeUndefined();
   });
 
   it("isolates delivery effectiveness routes, KPIs, dashboard, reports, audit logs, and AI context", async () => {
