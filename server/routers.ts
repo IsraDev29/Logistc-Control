@@ -23,6 +23,17 @@ const hhmmTimeSchema = z
   .string()
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Formato de hora inválido (use HH:mm)");
 
+const optionalHhmmTimeSchema = z
+  .string()
+  .trim()
+  .refine(
+    (value) => value === "" || /^([01]\d|2[0-3]):[0-5]\d$/.test(value),
+    "Formato de hora inválido (use HH:mm)"
+  )
+  .transform((value) => (value === "" ? null : value))
+  .nullable()
+  .optional();
+
 const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Formato de fecha inválido (use YYYY-MM-DD)");
 
 function isValidExitDateRange(entryDate: string, exitDate?: string): boolean {
@@ -582,8 +593,8 @@ export const appRouter = router({
           presaleCode: z.string().trim().min(1).max(30),
           destination: z.string().trim().min(1).max(120),
           clientsCount: z.number().int().min(0).max(5000),
-          routeStart: hhmmTimeSchema.nullable().optional(),
-          routeEnd: hhmmTimeSchema.nullable().optional(),
+          routeStart: optionalHhmmTimeSchema,
+          routeEnd: optionalHhmmTimeSchema,
           km: z.number().finite().min(0).max(50_000),
           externalFreightCost: z.number().finite().min(0).max(10_000_000).optional(),
           returnAmount: z.number().finite().min(0).max(100_000_000),
@@ -607,7 +618,7 @@ export const appRouter = router({
       capacity: z.number().finite().min(0).max(50_000_000).optional(), unitCapacity: z.number().finite().min(0).max(50_000_000).optional(),
       sharedWithId: z.number().int().positive().optional(),
       invoicedPresale: z.number().finite().min(0).max(100_000_000), presaleCode: z.string().trim().min(1).max(30), destination: z.string().trim().min(1).max(120), clientsCount: z.number().int().min(0).max(5000),
-      routeStart: hhmmTimeSchema.nullable().optional(), routeEnd: hhmmTimeSchema.nullable().optional(), km: z.number().finite().min(0).max(50_000),
+      routeStart: optionalHhmmTimeSchema, routeEnd: optionalHhmmTimeSchema, km: z.number().finite().min(0).max(50_000),
       externalFreightCost: z.number().finite().min(0).max(10_000_000).optional(), returnAmount: z.number().finite().min(0).max(100_000_000), returnReasonCode: z.string().trim().min(1).max(16),
       returnConcept: z.string().trim().min(1).max(120), returnArea: z.string().trim().min(1).max(40), completeDeliveries: z.number().int().min(0).max(5000),
     })

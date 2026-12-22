@@ -344,4 +344,59 @@ describe("auditor data isolation", () => {
     // Clean up as admin
     await expect(callerFor(admin).delivery.delete({ id: route.id })).resolves.toEqual({ success: true });
   });
+
+  it("allows empty or null routeStart/routeEnd when creating or updating delivery date, while rejecting invalid times", async () => {
+    const base = {
+      date: "2026-11-18",
+      cd: "ESTELI",
+      deliveryGroup: "Tercero",
+      driverCount: 0,
+      assistantCount: 0,
+      truckType: "FLETE",
+      hhRoute: "N/C",
+      channel: "OPERADORES",
+      invoicedPresale: 120000,
+      presaleCode: "OI",
+      destination: "Ruta sin hora",
+      clientsCount: 2,
+      km: 0,
+      externalFreightCost: 3000,
+      returnAmount: 0,
+      returnReasonCode: "OK",
+      returnConcept: "Entrega Exitosa",
+      returnArea: "Entregas Exitosas",
+      completeDeliveries: 2,
+    };
+
+    const created = await callerFor(admin).delivery.create({
+      ...base,
+      routeStart: "",
+      routeEnd: "",
+    });
+    expect(created.routeStart).toBeNull();
+    expect(created.routeEnd).toBeNull();
+
+    const updated = await callerFor(admin).delivery.update({
+      ...base,
+      id: created.id,
+      date: "2026-11-19",
+      routeStart: "",
+      routeEnd: null,
+    });
+    expect(updated.date).toBe("2026-11-19");
+    expect(updated.routeStart).toBeNull();
+    expect(updated.routeEnd).toBeNull();
+
+    await expect(
+      callerFor(admin).delivery.update({
+        ...base,
+        id: created.id,
+        date: "2026-11-20",
+        routeStart: "25:99",
+        routeEnd: null,
+      })
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+    await expect(callerFor(admin).delivery.delete({ id: created.id })).resolves.toEqual({ success: true });
+  });
 });

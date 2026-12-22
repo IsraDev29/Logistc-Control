@@ -43,6 +43,26 @@ function fmtPct(n: number | null | undefined) {
   return `${(n * 100).toFixed(1)}%`;
 }
 
+function formatMutationError(message?: string) {
+  if (!message) return "";
+  try {
+    const parsed = JSON.parse(message);
+    if (Array.isArray(parsed)) {
+      const messages = Array.from(
+        new Set(
+          parsed
+            .map((item) => (item && typeof item.message === "string" ? item.message.trim() : ""))
+            .filter(Boolean)
+        )
+      );
+      if (messages.length > 0) return messages.join(". ");
+    }
+  } catch {
+    // Not a JSON validation payload; show original message.
+  }
+  return message;
+}
+
 const createDefaultHinoForm = () => ({
   date: "2026-12-18",
   unitType: "Hino" as "Hino" | "Flete",
@@ -613,7 +633,7 @@ export function EfectividadView() {
           </p>
         </div>
         <Button
-          onClick={() => { setEditingId(null); setEditingGroup(false); setForm((current) => ({ ...current, sharedWithId: undefined, capacity: current.unitCapacity, driverCount: 1, assistantCount: 2 })); setOpen(true); }}
+          onClick={() => { createMutation.reset(); updateMutation.reset(); setEditingId(null); setEditingGroup(false); setForm((current) => ({ ...current, sharedWithId: undefined, capacity: current.unitCapacity, driverCount: 1, assistantCount: 2 })); setOpen(true); }}
           className="rounded-xl bg-[#F2B134] px-4 py-5 text-xs font-bold text-[#102A43] hover:bg-[#e5a427]"
         >
           <Plus className="mr-1.5 h-4 w-4" /> Registrar ruta
@@ -743,7 +763,7 @@ export function EfectividadView() {
                 <td className="px-3 py-3">
                   <Badge className="bg-slate-100 text-[#102A43]">{r.profitabilityStatus || "SIN KM"}</Badge>
                 </td>
-                <td className="whitespace-nowrap px-3 py-3"><button title="Corregir ruta" className="mr-2 rounded p-1 text-sky-700 hover:bg-sky-50" onClick={() => { setEditingId(r.id); setEditingGroup(Boolean(r.capacityGroupId)); setForm({ date: r.date, cd: r.cd, deliveryGroup: r.deliveryGroup, driverCount: r.driverCount, assistantCount: r.assistantCount, truckType: r.truckType as typeof form.truckType, capacity: r.capacity, unitCapacity: r.unitCapacity ?? r.capacity, sharedWithId: undefined, hhRoute: r.hhRoute, channel: r.channel, invoicedPresale: r.invoicedPresale, presaleCode: r.presaleCode, destination: r.destination, clientsCount: r.clientsCount, routeStart: r.routeStart ?? "", routeEnd: r.routeEnd ?? "", km: r.km, externalFreightCost: ["FLETE", "FURGON"].includes(r.truckType) ? r.cpkFreightCost : 0, returnAmount: r.returnAmount, returnReasonCode: r.returnReasonCode, returnConcept: r.returnConcept, returnArea: r.returnArea, completeDeliveries: r.completeDeliveries }); setOpen(true); }}><Pencil className="h-4 w-4" /></button><button title="Eliminar ruta" className="rounded p-1 text-rose-700 hover:bg-rose-50" onClick={() => { if (confirm(`¿Eliminar la ruta ${r.destination} del ${r.date}?`)) deleteMutation.mutate({ id: r.id }); }}><Trash2 className="h-4 w-4" /></button></td>
+                <td className="whitespace-nowrap px-3 py-3"><button title="Corregir ruta" className="mr-2 rounded p-1 text-sky-700 hover:bg-sky-50" onClick={() => { createMutation.reset(); updateMutation.reset(); setEditingId(r.id); setEditingGroup(Boolean(r.capacityGroupId)); setForm({ date: r.date, cd: r.cd, deliveryGroup: r.deliveryGroup, driverCount: r.driverCount, assistantCount: r.assistantCount, truckType: r.truckType as typeof form.truckType, capacity: r.capacity, unitCapacity: r.unitCapacity ?? r.capacity, sharedWithId: undefined, hhRoute: r.hhRoute, channel: r.channel, invoicedPresale: r.invoicedPresale, presaleCode: r.presaleCode, destination: r.destination, clientsCount: r.clientsCount, routeStart: r.routeStart ?? "", routeEnd: r.routeEnd ?? "", km: r.km, externalFreightCost: ["FLETE", "FURGON"].includes(r.truckType) ? r.cpkFreightCost : 0, returnAmount: r.returnAmount, returnReasonCode: r.returnReasonCode, returnConcept: r.returnConcept, returnArea: r.returnArea, completeDeliveries: r.completeDeliveries }); setOpen(true); }}><Pencil className="h-4 w-4" /></button><button title="Eliminar ruta" className="rounded p-1 text-rose-700 hover:bg-rose-50" onClick={() => { if (confirm(`¿Eliminar la ruta ${r.destination} del ${r.date}?`)) deleteMutation.mutate({ id: r.id }); }}><Trash2 className="h-4 w-4" /></button></td>
               </tr>
             ))}
           </tbody>
@@ -863,10 +883,21 @@ export function EfectividadView() {
               <p>Rentab./KM: <b>{fmtMoney(deliveryPreview.profitabilityPerKm)}</b></p>
               <p>Estado: <b>{deliveryPreview.profitabilityStatus || "SIN KM"}</b></p>
             </div>
-            {(createMutation.error || updateMutation.error) && <p className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{createMutation.error?.message ?? updateMutation.error?.message}</p>}
+            {(createMutation.error || updateMutation.error) && <p className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{formatMutationError(createMutation.error?.message ?? updateMutation.error?.message)}</p>}
             <div className="mt-5 flex justify-end gap-2">
               <Button variant="ghost" onClick={closeDeliveryModal}>Cancelar</Button>
-              <Button onClick={() => editingId ? updateMutation.mutate({ ...form, id: editingId }) : createMutation.mutate(form)} disabled={createMutation.isPending || updateMutation.isPending} className="bg-[#102A43] hover:bg-[#183B5A]">
+              <Button onClick={() => {
+                const payload = {
+                  ...form,
+                  routeStart: form.routeStart.trim() || null,
+                  routeEnd: form.routeEnd.trim() || null,
+                };
+                if (editingId) {
+                  updateMutation.mutate({ ...payload, id: editingId });
+                } else {
+                  createMutation.mutate(payload);
+                }
+              }} disabled={createMutation.isPending || updateMutation.isPending} className="bg-[#102A43] hover:bg-[#183B5A]">
                 <Check className="mr-1.5 h-4 w-4" /> {editingId ? "Guardar corrección" : "Guardar ruta"}
               </Button>
             </div>
