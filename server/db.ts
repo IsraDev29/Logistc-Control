@@ -834,11 +834,41 @@ export async function saveDeliveryPlan(input: DeliveryPlanDraft, actorName: stri
   return saved;
 }
 
+const CENTER_LABELS: Record<"ALMACEN" | "MANAGUA" | "ESTELI", string> = {
+  ALMACEN: "Almacén",
+  MANAGUA: "Managua",
+  ESTELI: "Estelí",
+};
+
 export async function saveEmployee(input: { code: string; name: string; center: "ALMACEN" | "MANAGUA" | "ESTELI"; jobTitle: string; shift: "DIURNO" | "NOCTURNO" }, actorName: string, actorRole: string, id?: number, actorUserId?: number) {
   const client = await getDb();
   if (!client) throw new Error("Configura NeonDB para administrar el catálogo.");
   const before = id ? await client.employee.findUnique({ where: { id } }) : null;
-  const saved = id ? await client.employee.update({ where: { id }, data: input }) : await client.employee.create({ data: input });
+  if (id && !before) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "El colaborador ya no existe." });
+  }
+  const conflict = await client.employee.findUnique({
+    where: { center_code: { center: input.center, code: input.code } },
+  });
+  if (conflict && conflict.id !== id) {
+    const centerLabel = CENTER_LABELS[input.center];
+    const message = conflict.isActive
+      ? `Ya existe un colaborador activo con el código ${input.code} en ${centerLabel}: ${conflict.name}. Usa otro código o sede.`
+      : `Ya existe un colaborador inactivo con el código ${input.code} en ${centerLabel}: ${conflict.name}. Cambia el filtro Estado a "Inactivos" o "Todos" si deseas reactivarlo, o usa otro código.`;
+    throw new TRPCError({ code: "CONFLICT", message });
+  }
+  let saved;
+  try {
+    saved = id ? await client.employee.update({ where: { id }, data: input }) : await client.employee.create({ data: input });
+  } catch (err) {
+    if ((err as { code?: string } | null)?.code === "P2002") {
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: `Ya existe un colaborador con el código ${input.code} en ${CENTER_LABELS[input.center]}. Usa otro código o sede.`,
+      });
+    }
+    throw err;
+  }
   await addAuditLog({ userId: actorUserId ?? null, userName: actorName, userRole: actorRole, action: id ? "Actualizó colaborador" : "Creó colaborador", entityType: "Catálogo de personal", entityId: String(saved.id), previousValue: before ? JSON.stringify(before) : null, newValue: JSON.stringify(saved), reason: null });
   return saved;
 }
