@@ -1,4 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  calculateHinoTrip,
+  HINO_DESTINATION_PRESETS,
+  lookupHinoDestinationPreset,
+} from "@shared/formulas";
 import type { TrpcContext } from "./_core/context";
 import { appRouter } from "./routers";
 
@@ -138,6 +143,27 @@ describe("auditor data isolation", () => {
     expect(bList.some((r) => r.id === id)).toBe(false);
     expect(adminList.some((r) => r.id === id)).toBe(true);
 
+    // Auditor A can update their own Hino-Flete trip to fix a typing error
+    const updated = await callerFor(auditorA).hino.update({
+      id,
+      date: uniqueDate,
+      unitType: "Hino",
+      destination: "Cross Jinotega",
+      km: 132,
+      management: "Norte Cross Docking",
+      carrierName: "Rotador (DISMANA)",
+      projectedLiters: 50,
+      executedLiters: null,
+      projectedFreightCost: 5000,
+      executedFreightCost: 0,
+      invoiceNumber: "N/A",
+      status: "EJECUTADO",
+      observations: "Corrección de digitación",
+    });
+    expect(updated.destination).toBe("Cross Jinotega");
+    expect(updated.km).toBe(132);
+    expect(updated.savings).toBeCloseTo(3615.32, 2);
+
     await expect(
       callerFor(auditorB).hino.update({
         id,
@@ -157,7 +183,49 @@ describe("auditor data isolation", () => {
 
     await expect(callerFor(auditorB).hino.delete({ id })).rejects.toMatchObject({ code: "FORBIDDEN" });
 
-    await expect(callerFor(admin).hino.delete({ id })).resolves.toEqual({ success: true });
+    await expect(callerFor(auditorA).hino.delete({ id })).resolves.toEqual({ success: true });
+    const afterDelete = await callerFor(auditorA).hino.list({ fromDate: uniqueDate, toDate: uniqueDate });
+    expect(afterDelete.some((r) => r.id === id)).toBe(false);
+  });
+
+  it("matches all 38 Excel Hino-Flete destination presets and computes Excel-equivalent totals", () => {
+    expect(HINO_DESTINATION_PRESETS).toHaveLength(38);
+    expect(lookupHinoDestinationPreset("  leon  ")).toEqual({
+      destination: "León",
+      km: 168,
+      projectedFreightCost: 4500,
+      projectedLiters: 60,
+    });
+    expect(lookupHinoDestinationPreset("ESTELI   FURGON")).toEqual({
+      destination: "Esteli Furgon",
+      km: 296,
+      projectedFreightCost: 10000,
+      projectedLiters: 132,
+    });
+    expect(lookupHinoDestinationPreset("Destino inexistente")).toBeUndefined();
+
+    const preset = lookupHinoDestinationPreset("Cross Jinotega")!;
+    const computed = calculateHinoTrip({
+      date: "2026-01-02",
+      unitType: "Hino",
+      km: preset.km,
+      management: "Norte Cross Docking",
+      projectedLiters: preset.projectedLiters,
+      executedLiters: null,
+      projectedFreightCost: preset.projectedFreightCost,
+      executedFreightCost: 0,
+    });
+    expect(computed.cpk).toBeCloseTo(2088.768, 3);
+    expect(computed.gallons).toBeCloseTo(8.8, 3);
+    expect(computed.liters).toBeCloseTo(33.3115, 3);
+    expect(computed.projectedFuelCost).toBeCloseTo(2109.5, 2);
+    expect(computed.executedFuelCost).toBeCloseTo(1405.41, 2);
+    expect(computed.totalProjected).toBeCloseTo(7109.5, 2);
+    expect(computed.totalExecuted).toBeCloseTo(1405.41, 2);
+    expect(computed.savings).toBeCloseTo(3615.32, 2);
+    expect(computed.account).toBe("61100010");
+    expect(computed.cd).toBe("ESTELI");
+    expect(computed.month).toBe("ENERO");
   });
 
   it("isolates delivery effectiveness routes, KPIs, dashboard, reports, audit logs, and AI context", async () => {

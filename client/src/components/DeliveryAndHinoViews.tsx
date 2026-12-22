@@ -2,7 +2,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TablePagination } from "@/components/TablePagination";
 import { trpc } from "@/lib/trpc";
-import { deriveAccountAndCd, deriveMonthFromIsoDate, formatMinutesToDuration, TRUCK_CAPACITIES } from "@shared/formulas";
+import {
+  calculateHinoTrip,
+  DEFAULT_FORMULA_PARAMS,
+  deriveAccountAndCd,
+  HINO_DESTINATION_PRESETS,
+  lookupHinoDestinationPreset,
+  normalizeDestinationKey,
+  formatMinutesToDuration,
+  TRUCK_CAPACITIES,
+} from "@shared/formulas";
 import {
   Boxes,
   Check,
@@ -31,6 +40,22 @@ function fmtPct(n: number | null | undefined) {
   return `${(n * 100).toFixed(1)}%`;
 }
 
+const createDefaultHinoForm = () => ({
+  date: "2026-12-18",
+  unitType: "Hino" as "Hino" | "Flete",
+  destination: "Cross Jinotega",
+  km: 132,
+  management: "Norte Cross Docking",
+  carrierName: "Rotador (DISMANA)",
+  projectedLiters: 50,
+  executedLiters: null as number | null,
+  projectedFreightCost: 5000,
+  executedFreightCost: 0,
+  invoiceNumber: "N/A",
+  status: "EJECUTADO" as "EJECUTADO" | "PROVISION",
+  observations: "",
+});
+
 export function HinoFleteView() {
   const utils = trpc.useUtils();
   const [filters, setFilters] = useState({ fromDate: "", toDate: "", search: "", city: "TODOS" });
@@ -40,34 +65,52 @@ export function HinoFleteView() {
   const tripsQuery = trpc.hino.list.useQuery({ ...filters, fromDate: filters.fromDate || undefined, toDate: filters.toDate || undefined, take: printMode ? 10000 : 200, skip: printMode ? 0 : page * 200 });
   const paramsQuery = trpc.parameters.list.useQuery();
   const catalogQuery = trpc.catalogs.list.useQuery();
+  const invalidateHinoQueries = () => {
+    utils.hino.list.invalidate();
+    utils.dashboard.summary.invalidate();
+    utils.dashboard.trends.invalidate();
+    utils.audit.list.invalidate();
+  };
   const createMutation = trpc.hino.create.useMutation({
     onSuccess: () => {
-      utils.hino.list.invalidate();
-      utils.dashboard.summary.invalidate(); utils.dashboard.trends.invalidate();
+      invalidateHinoQueries();
       setOpen(false);
       setEditingId(null);
+      setForm(createDefaultHinoForm());
     },
   });
-  const updateMutation = trpc.hino.update.useMutation({ onSuccess: () => { utils.hino.list.invalidate(); utils.dashboard.summary.invalidate(); utils.dashboard.trends.invalidate(); setOpen(false); setEditingId(null); } });
-  const deleteMutation = trpc.hino.delete.useMutation({ onSuccess: () => { utils.hino.list.invalidate(); utils.dashboard.summary.invalidate(); utils.dashboard.trends.invalidate(); } });
+  const updateMutation = trpc.hino.update.useMutation({
+    onSuccess: () => {
+      invalidateHinoQueries();
+      setOpen(false);
+      setEditingId(null);
+      setForm(createDefaultHinoForm());
+    },
+  });
+  const deleteMutation = trpc.hino.delete.useMutation({
+    onSuccess: () => {
+      invalidateHinoQueries();
+    },
+  });
 
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [form, setForm] = useState({
-    date: "2026-12-18",
-    unitType: "Hino" as "Hino" | "Flete",
-    destination: "Cross Jinotega",
-    km: 132,
-    management: "Norte Cross Docking",
-    carrierName: "Rotador (DISMANA)",
-    projectedLiters: 50,
-    executedLiters: null as number | null,
-    projectedFreightCost: 5000,
-    executedFreightCost: 0,
-    invoiceNumber: "N/A",
-    status: "EJECUTADO" as "EJECUTADO" | "PROVISION",
-    observations: "",
-  });
+  const [form, setForm] = useState(createDefaultHinoForm);
+
+  const openCreateModal = () => {
+    createMutation.reset();
+    updateMutation.reset();
+    setEditingId(null);
+    setForm(createDefaultHinoForm());
+    setOpen(true);
+  };
+
+  const closeModal = () => {
+    createMutation.reset();
+    updateMutation.reset();
+    setOpen(false);
+    setEditingId(null);
+  };
 
   const trips = tripsQuery.data ?? [];
   useEffect(() => {
@@ -80,16 +123,108 @@ export function HinoFleteView() {
   const catalogEntries = catalogQuery.data ?? [];
   const managementEntries = catalogEntries.filter((entry) => entry.category === "management_account");
   const destinations = catalogEntries.filter((entry) => entry.category === "destination");
-  const fuelPrice = paramsQuery.data?.find((p) => p.key === "precio_litro")?.value ?? 42.19;
-  const hinoYield = paramsQuery.data?.find((p) => p.key === "rendimiento_hino_flete")?.value ?? 15;
-  const previewExecutedLiters = form.unitType === "Hino"
-    ? Number(((form.km / hinoYield) * 3.7854).toFixed(4))
-    : Number((form.executedLiters ?? form.projectedLiters).toFixed(4));
+  const destinationOptions = (() => {
+    const seen = new Set<string>();
+    const options: Array<{ key: string; name: string; label: string }> = [];
+    for (const preset of HINO_DESTINATION_PRESETS) {
+      const key = normalizeDestinationKey(preset.destination);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      options.push({
+        key,
+        name: preset.destination,
+        label: `${preset.km} km · ${preset.projectedLiters} L · C$ ${preset.projectedFreightCost.toLocaleString("es-NI")}`,
+      });
+    }
+    for (const entry of destinations) {
+      const key = normalizeDestinationKey(entry.name);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      options.push({
+        key,
+        name: entry.name,
+        label: entry.numericValue ? `${entry.numericValue} km · ${entry.code}` : entry.code,
+      });
+    }
+    return options;
+  })();
+
+  const matchedPreset = lookupHinoDestinationPreset(form.destination);
+  const handleDestinationChange = (value: string) => {
+    const preset = lookupHinoDestinationPreset(value);
+    if (preset) {
+      setForm((prev) => ({
+        ...prev,
+        destination: value,
+        km: preset.km,
+        projectedLiters: preset.projectedLiters,
+        projectedFreightCost: preset.projectedFreightCost,
+        ...(prev.unitType === "Flete"
+          ? { executedLiters: preset.projectedLiters, executedFreightCost: preset.projectedFreightCost }
+          : editingId === null
+            ? { executedLiters: null, executedFreightCost: 0 }
+            : { executedLiters: null }),
+      }));
+      return;
+    }
+    const key = normalizeDestinationKey(value);
+    const catalogDest = destinations.find((entry) => normalizeDestinationKey(entry.name) === key);
+    setForm((prev) => ({
+      ...prev,
+      destination: value,
+      ...(catalogDest?.numericValue !== null && catalogDest?.numericValue !== undefined ? { km: catalogDest.numericValue } : {}),
+    }));
+  };
+
+  const handleUnitTypeChange = (unitType: "Hino" | "Flete") => {
+    setForm((prev) => {
+      if (unitType === "Flete") {
+        return {
+          ...prev,
+          unitType,
+          executedLiters: prev.executedLiters ?? prev.projectedLiters,
+          executedFreightCost: !editingId && prev.executedFreightCost === 0 ? prev.projectedFreightCost : prev.executedFreightCost,
+        };
+      }
+      const preset = lookupHinoDestinationPreset(prev.destination);
+      return {
+        ...prev,
+        unitType,
+        executedLiters: null,
+        executedFreightCost:
+          !editingId && preset && prev.executedFreightCost === preset.projectedFreightCost ? 0 : prev.executedFreightCost,
+      };
+    });
+  };
+
+  const fuelPrice = paramsQuery.data?.find((p) => p.key === "precio_litro")?.value ?? DEFAULT_FORMULA_PARAMS.fuelPricePerLiter;
+  const hinoYield = paramsQuery.data?.find((p) => p.key === "rendimiento_hino_flete")?.value ?? DEFAULT_FORMULA_PARAMS.hinoYieldKmPerGallon;
+  const cpkHino = paramsQuery.data?.find((p) => p.key === "cpk_hino")?.value ?? DEFAULT_FORMULA_PARAMS.cpkHino;
+  const preview = calculateHinoTrip(
+    {
+      date: form.date,
+      unitType: form.unitType,
+      km: form.km,
+      management: form.management,
+      projectedLiters: form.projectedLiters,
+      executedLiters: form.executedLiters,
+      projectedFreightCost: form.projectedFreightCost,
+      executedFreightCost: form.executedFreightCost,
+    },
+    {
+      ...DEFAULT_FORMULA_PARAMS,
+      fuelPricePerLiter: fuelPrice,
+      hinoYieldKmPerGallon: hinoYield,
+      cpkHino,
+    }
+  );
+  const previewExecutedLiters = preview.executedLiters;
   const managementEntry = managementEntries.find((entry) => entry.name === form.management || entry.code === form.management);
   const previewAccount = managementEntry
     ? { cd: managementEntry.city ?? deriveAccountAndCd(form.management).cd, account: managementEntry.account ?? deriveAccountAndCd(form.management).account }
     : deriveAccountAndCd(form.management);
-  const previewMonth = deriveMonthFromIsoDate(form.date);
+  const previewMonth = preview.month;
+  const modalError = createMutation.error?.message || updateMutation.error?.message || null;
   const totalSavings = trips.reduce((s, t) => s + t.savings, 0);
   const totalProjected = trips.reduce((s, t) => s + t.totalProjected, 0);
   const totalExecuted = trips.reduce((s, t) => s + t.totalExecuted, 0);
@@ -108,7 +243,7 @@ export function HinoFleteView() {
           </p>
         </div>
         <Button
-          onClick={() => setOpen(true)}
+          onClick={openCreateModal}
           className="rounded-xl bg-[#F2B134] px-4 py-5 text-xs font-bold text-[#102A43] hover:bg-[#e5a427]"
         >
           <Plus className="mr-1.5 h-4 w-4" /> Registrar viaje
@@ -152,6 +287,7 @@ export function HinoFleteView() {
         <p className="mb-3 hidden text-sm font-bold print:block">Reporte Hino-Flete · {filters.fromDate || "Inicio"} a {filters.toDate || "Hoy"} · Ciudad: {filters.city}</p>
         {tripsQuery.isLoading && <p className="p-4 text-sm text-slate-500">Cargando viajes…</p>}
         {tripsQuery.isError && <p className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">No se pudieron cargar los viajes. <button className="font-bold underline" onClick={() => tripsQuery.refetch()}>Reintentar</button></p>}
+        {deleteMutation.error && <p className="mb-3 rounded-lg bg-rose-50 p-3 text-xs font-semibold text-rose-700">No se pudo eliminar el viaje: {deleteMutation.error.message}</p>}
         {!tripsQuery.isLoading && !tripsQuery.isError && trips.length === 0 && <p className="p-4 text-sm text-slate-500">No hay viajes para los filtros seleccionados.</p>}
         <TablePagination page={page} onPageChange={setPage} hasNext={trips.length >= 200} loading={tripsQuery.isFetching} />
         <div className="overflow-x-auto print:overflow-visible"><table className="w-full min-w-[1500px] text-left text-xs">
@@ -188,7 +324,7 @@ export function HinoFleteView() {
                 <td className="px-3 py-3 font-semibold">{t.unitType}</td>
                 <td className="px-3 py-3">
                   <p className="font-semibold text-[#102A43]">{t.destination}</p>
-                  <p className="text-[10px] text-slate-400">{t.management}</p>
+                  <p className="text-[10px] text-slate-400">{t.management} · {t.carrierName}{t.invoiceNumber && t.invoiceNumber !== "N/A" ? ` · Fact. ${t.invoiceNumber}` : ""}</p>
                 </td>
                 <td className="px-3 py-3 font-semibold">{t.km}</td>
                 <td className="px-3 py-3">{fmtMoney(t.cpk)}</td>
@@ -206,7 +342,7 @@ export function HinoFleteView() {
                     {t.status}
                   </Badge>
                 </td>
-                <td className="whitespace-nowrap px-3 py-3"><button title="Corregir viaje" className="mr-2 rounded p-1 text-sky-700 hover:bg-sky-50" onClick={() => { setEditingId(t.id); setForm({ date: t.date, unitType: t.unitType as "Hino" | "Flete", destination: t.destination, km: t.km, management: t.management, carrierName: t.carrierName, projectedLiters: t.projectedLiters, executedLiters: t.executedLiters, projectedFreightCost: t.projectedFreightCost, executedFreightCost: t.executedFreightCost, invoiceNumber: t.invoiceNumber ?? "N/A", status: t.status as "EJECUTADO" | "PROVISION", observations: t.observations ?? "" }); setOpen(true); }}><Pencil className="h-4 w-4" /></button><button title="Eliminar viaje" className="rounded p-1 text-rose-700 hover:bg-rose-50" onClick={() => { if (confirm(`¿Eliminar el viaje ${t.destination} del ${t.date}?`)) deleteMutation.mutate({ id: t.id }); }}><Trash2 className="h-4 w-4" /></button></td>
+                <td className="whitespace-nowrap px-3 py-3"><button title="Corregir viaje" aria-label={`Corregir viaje ${t.destination} del ${t.date}`} className="mr-2 rounded p-1 text-sky-700 hover:bg-sky-50" onClick={() => { createMutation.reset(); updateMutation.reset(); setEditingId(t.id); setForm({ date: t.date, unitType: t.unitType as "Hino" | "Flete", destination: t.destination, km: t.km, management: t.management, carrierName: t.carrierName, projectedLiters: t.projectedLiters, executedLiters: t.executedLiters, projectedFreightCost: t.projectedFreightCost, executedFreightCost: t.executedFreightCost, invoiceNumber: t.invoiceNumber ?? "N/A", status: t.status as "EJECUTADO" | "PROVISION", observations: t.observations ?? "" }); setOpen(true); }}><Pencil className="h-4 w-4" /></button><button title="Eliminar viaje" aria-label={`Eliminar viaje ${t.destination} del ${t.date}`} disabled={deleteMutation.isPending} className="rounded p-1 text-rose-700 hover:bg-rose-50 disabled:opacity-50" onClick={() => { if (confirm(`¿Eliminar el viaje ${t.destination} del ${t.date}?`)) deleteMutation.mutate({ id: t.id }); }}><Trash2 className="h-4 w-4" /></button></td>
               </tr>
             ))}
           </tbody>
@@ -218,7 +354,7 @@ export function HinoFleteView() {
           <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-extrabold text-[#102A43]">{editingId ? "Corregir viaje Hino-Flete" : "Registrar viaje Hino-Flete"}</h3>
-              <button onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
+              <button onClick={closeModal} aria-label="Cerrar formulario" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -229,15 +365,20 @@ export function HinoFleteView() {
               </label>
               <label className="font-bold text-slate-500">
                 Unidad
-                <select value={form.unitType} onChange={(e) => setForm({ ...form, unitType: e.target.value as "Hino" | "Flete" })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]">
+                <select value={form.unitType} onChange={(e) => handleUnitTypeChange(e.target.value as "Hino" | "Flete")} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]">
                   <option value="Hino">Hino (flota propia)</option>
                   <option value="Flete">Flete (externo)</option>
                 </select>
               </label>
               <label className="font-bold text-slate-500">
                 Destino
-                <input list="hino-destinations" value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
-                <datalist id="hino-destinations">{destinations.map((entry) => <option key={entry.id} value={entry.name}>{entry.code}</option>)}</datalist>
+                <input list="hino-destinations" value={form.destination} onChange={(e) => handleDestinationChange(e.target.value)} placeholder="Selecciona o escribe el destino" className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+                <datalist id="hino-destinations">{destinationOptions.map((entry) => <option key={entry.key} value={entry.name}>{entry.label}</option>)}</datalist>
+                {matchedPreset && (
+                  <span className="mt-1 block text-[10px] font-semibold text-emerald-700">
+                    Tarifa Excel: {matchedPreset.km} km · {matchedPreset.projectedLiters} L · {fmtMoney(matchedPreset.projectedFreightCost)}
+                  </span>
+                )}
               </label>
               <label className="font-bold text-slate-500">
                 Kilómetros (KM)
@@ -275,10 +416,13 @@ export function HinoFleteView() {
             </div>
             <div className="mt-4 grid gap-2 rounded-xl bg-[#F6F8FA] p-3 text-xs sm:grid-cols-3">
               <p>Mes: <b>{previewMonth}</b></p><p>Ciudad: <b>{previewAccount.cd}</b></p><p>Cuenta: <b>{previewAccount.account}</b></p>
-              <p>Combustible proyectado: <b>{fmtMoney(form.projectedLiters * fuelPrice)}</b></p><p>Combustible ejecutado: <b>{fmtMoney(previewExecutedLiters * fuelPrice)}</b></p><p>Precio/litro: <b>{fmtMoney(fuelPrice)}</b></p>
+              <p>CPK: <b>{fmtMoney(preview.cpk)}</b></p><p>Galones: <b>{preview.gallons.toFixed(2)}</b></p><p>Lts (KM): <b>{preview.liters.toFixed(2)} L</b></p>
+              <p>Comb. proy.: <b>{fmtMoney(preview.projectedFuelCost)}</b></p><p>Comb. ejec.: <b>{fmtMoney(preview.executedFuelCost)}</b></p><p>Precio/litro: <b>{fmtMoney(fuelPrice)}</b></p>
+              <p>Total Proy: <b>{fmtMoney(preview.totalProjected)}</b></p><p>Total Ejec: <b>{fmtMoney(preview.totalExecuted)}</b></p><p className={preview.savings >= 0 ? "text-emerald-700" : "text-rose-600"}>Ahorro: <b>{fmtMoney(preview.savings)}</b></p>
             </div>
+            {modalError && <p className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">{modalError}</p>}
             <div className="mt-5 flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => { setOpen(false); setEditingId(null); }}>Cancelar</Button>
+              <Button variant="ghost" onClick={closeModal}>Cancelar</Button>
               <Button onClick={() => editingId ? updateMutation.mutate({ ...form, id: editingId }) : createMutation.mutate(form)} disabled={createMutation.isPending || updateMutation.isPending} className="bg-[#102A43] hover:bg-[#183B5A]">
                 <Check className="mr-1.5 h-4 w-4" /> {editingId ? "Guardar corrección" : "Guardar viaje"}
               </Button>

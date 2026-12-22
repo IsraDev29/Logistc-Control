@@ -232,6 +232,79 @@ export function deriveAccountAndCd(management: string): { account: string; cd: s
   }
 }
 
+export interface HinoDestinationPreset {
+  destination: string;
+  km: number;
+  projectedFreightCost: number;
+  projectedLiters: number;
+}
+
+/**
+ * Tabla maestra de destinos tomada exactamente de DATOS!$C$2:$F$39
+ * del archivo Hino_-_Fletes_-_2026_2.0.xlsx:
+ * - KM = VLOOKUP(DESTINO, DATOS!$C$1:$F$40, 2, FALSE)
+ * - FLETE PROY (Tarifa Nueva) = VLOOKUP(DESTINO, DATOS!$C$1:$F$40, 3, FALSE)
+ * - LTS PROY (Combustible) = VLOOKUP(DESTINO, DATOS!$C$1:$F$40, 4, FALSE)
+ */
+export const HINO_DESTINATION_PRESETS: readonly HinoDestinationPreset[] = [
+  { destination: "Traslados", km: 5, projectedFreightCost: 2800, projectedLiters: 0 },
+  { destination: "Traslados Furgon", km: 5, projectedFreightCost: 2800, projectedLiters: 25 },
+  { destination: "Managua", km: 8, projectedFreightCost: 2800, projectedLiters: 0 },
+  { destination: "Managua Furgon", km: 20, projectedFreightCost: 4000, projectedLiters: 0 },
+  { destination: "Masaya / Granada", km: 54, projectedFreightCost: 3200, projectedLiters: 25 },
+  { destination: "Operador / Masaya", km: 54, projectedFreightCost: 3000, projectedLiters: 25 },
+  { destination: "San Francisco Libre", km: 160, projectedFreightCost: 4000, projectedLiters: 55 },
+  { destination: "León", km: 168, projectedFreightCost: 4500, projectedLiters: 60 },
+  { destination: "Rivas / Diriamba", km: 204, projectedFreightCost: 4500, projectedLiters: 90 },
+  { destination: "Zona Centro", km: 256, projectedFreightCost: 7000, projectedLiters: 90 },
+  { destination: "Matagalpa", km: 260, projectedFreightCost: 7000, projectedLiters: 90 },
+  { destination: "Matagalpa Furgon", km: 260, projectedFreightCost: 10000, projectedLiters: 120 },
+  { destination: "Chinandega", km: 276, projectedFreightCost: 5500, projectedLiters: 90 },
+  { destination: "Jinotega", km: 284, projectedFreightCost: 6500, projectedLiters: 100 },
+  { destination: "Jinotega Furgon", km: 284, projectedFreightCost: 10000, projectedLiters: 160 },
+  { destination: "Esteli", km: 296, projectedFreightCost: 6500, projectedLiters: 90 },
+  { destination: "Esteli Furgon", km: 296, projectedFreightCost: 10000, projectedLiters: 132 },
+  { destination: "Santo Tomas", km: 332, projectedFreightCost: 7000, projectedLiters: 120 },
+  { destination: "Santo Tomas Furgon", km: 332, projectedFreightCost: 15000, projectedLiters: 300 },
+  { destination: "Dismana - La Dalia", km: 346, projectedFreightCost: 8000, projectedLiters: 120 },
+  { destination: "Dismana - Wiwili", km: 484, projectedFreightCost: 8000, projectedLiters: 120 },
+  { destination: "Nueva Guinea", km: 540, projectedFreightCost: 9000, projectedLiters: 180 },
+  { destination: "San Carlos", km: 546, projectedFreightCost: 9000, projectedLiters: 180 },
+  { destination: "El Rama", km: 560, projectedFreightCost: 9000, projectedLiters: 180 },
+  { destination: "El Rama Furgon", km: 560, projectedFreightCost: 15000, projectedLiters: 300 },
+  { destination: "Puerto Cabezas Furgon", km: 1048, projectedFreightCost: 30000, projectedLiters: 450 },
+  { destination: "Puerto Cabezas", km: 1048, projectedFreightCost: 17000, projectedLiters: 340 },
+  { destination: "Cross Jinotega", km: 132, projectedFreightCost: 5000, projectedLiters: 50 },
+  { destination: "Cross Matagalpa", km: 144, projectedFreightCost: 5000, projectedLiters: 50 },
+  { destination: "Cross Somoto", km: 144, projectedFreightCost: 5000, projectedLiters: 50 },
+  { destination: "La Dalia - CD Esteli", km: 228, projectedFreightCost: 6000, projectedLiters: 90 },
+  { destination: "Wiwili - CD Esteli", km: 268, projectedFreightCost: 7000, projectedLiters: 105 },
+  { destination: "Jalapa - CD Esteli", km: 284, projectedFreightCost: 7000, projectedLiters: 120 },
+  { destination: "El Ayote", km: 438, projectedFreightCost: 8000, projectedLiters: 140 },
+  { destination: "Mueye de los Bueyes", km: 476, projectedFreightCost: 8000, projectedLiters: 150 },
+  { destination: "Bluefields", km: 740, projectedFreightCost: 13000, projectedLiters: 250 },
+  { destination: "Siuna Furgon", km: 630, projectedFreightCost: 18000, projectedLiters: 270 },
+  { destination: "Siuna", km: 630, projectedFreightCost: 11000, projectedLiters: 205 },
+];
+
+export function normalizeDestinationKey(value: string): string {
+  return value
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
+
+const HINO_DESTINATION_PRESET_MAP = new Map<string, HinoDestinationPreset>(
+  HINO_DESTINATION_PRESETS.map((preset) => [normalizeDestinationKey(preset.destination), preset])
+);
+
+export function lookupHinoDestinationPreset(destination: string): HinoDestinationPreset | undefined {
+  if (!destination.trim()) return undefined;
+  return HINO_DESTINATION_PRESET_MAP.get(normalizeDestinationKey(destination));
+}
+
 export interface HinoTripInput {
   date: string;
   unitType: "Hino" | "Flete";
