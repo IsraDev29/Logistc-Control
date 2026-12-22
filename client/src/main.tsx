@@ -29,11 +29,22 @@ const trpcClient = trpc.createClient({
     httpBatchLink({
       url: "/api/trpc",
       transformer: superjson,
-      fetch(input, init) {
-        return globalThis.fetch(input, {
+      async fetch(input, init) {
+        const response = await globalThis.fetch(input, {
           ...(init ?? {}),
           credentials: "include",
         });
+        const contentType = response.headers.get("content-type") ?? "";
+        if (
+          !contentType.includes("application/json") &&
+          !contentType.includes("text/event-stream")
+        ) {
+          const raw = (await response.text()).replace(/\s+/g, " ").trim().slice(0, 140);
+          throw new Error(
+            `El servidor respondió con un formato inesperado (HTTP ${response.status})${raw ? `: ${raw}` : ""}`
+          );
+        }
+        return response;
       },
     }),
   ],

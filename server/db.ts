@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { Prisma, PrismaClient, type CatalogCategory } from "../generated/prisma";
@@ -37,8 +38,35 @@ function isConfiguredPostgresUrl(url: string | undefined): url is string {
   return trimmed.startsWith("postgres://") || trimmed.startsWith("postgresql://");
 }
 
+type RequestDbStore = {
+  client: PrismaClient | null;
+  checked: boolean;
+};
+
+const requestDbStorage = new AsyncLocalStorage<RequestDbStore>();
+
 let _db: PrismaClient | null = null;
 let _dbChecked = false;
+
+export function createRequestDbScope() {
+  const store: RequestDbStore = { client: null, checked: false };
+  return {
+    run<T>(fn: () => T): T {
+      return requestDbStorage.run(store, fn);
+    },
+    async dispose(): Promise<void> {
+      const instance = store.client;
+      store.client = null;
+      if (instance) {
+        try {
+          await instance.$disconnect();
+        } catch (error) {
+          console.error("[Database] Error cerrando cliente Prisma por request:", error);
+        }
+      }
+    },
+  };
+}
 
 function safeEqualSecret(a: string, b: string): boolean {
   const hashA = createHash("sha256").update(a).digest();
@@ -56,9 +84,16 @@ function assertMemoryFallbackAllowed() {
 }
 
 export async function getDb() {
-  if (_db) return _db;
-  if (_dbChecked) return null;
-  _dbChecked = true;
+  const requestStore = requestDbStorage.getStore();
+  if (requestStore) {
+    if (requestStore.client) return requestStore.client;
+    if (requestStore.checked) return null;
+    requestStore.checked = true;
+  } else {
+    if (_db) return _db;
+    if (_dbChecked) return null;
+    _dbChecked = true;
+  }
 
   const url = process.env.DATABASE_URL;
   if (!isConfiguredPostgresUrl(url)) {
@@ -75,13 +110,28 @@ export async function getDb() {
   }
 
   try {
-    const adapter = new PrismaNeon({ connectionString: url });
+    const adapter = new PrismaNeon(
+      { connectionString: url },
+      {
+        onPoolError: (error) => {
+          console.error("[Database] Error en pool NeonDB:", error);
+        },
+      }
+    );
     const instance = new PrismaClient({ adapter, log: ["error"] });
-    _db = instance;
-    return _db;
+    if (requestStore) {
+      requestStore.client = instance;
+    } else {
+      _db = instance;
+    }
+    return instance;
   } catch (error) {
     console.error("[Database] Error conectando a PostgreSQL/NeonDB:", error);
-    _db = null;
+    if (requestStore) {
+      requestStore.client = null;
+    } else {
+      _db = null;
+    }
     throw new TRPCError({
       code: "INTERNAL_SERVER_ERROR",
       message: "No se pudo conectar a la base de datos.",
