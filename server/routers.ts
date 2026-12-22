@@ -33,6 +33,12 @@ function isValidExitDateRange(entryDate: string, exitDate?: string): boolean {
   return Number.isFinite(delta) && delta >= 0 && delta <= 1;
 }
 
+function safeEqualString(a: string, b: string): boolean {
+  const hashA = createHash("sha256").update(a).digest();
+  const hashB = createHash("sha256").update(b).digest();
+  return timingSafeEqual(hashA, hashB);
+}
+
 function toPublicUserDto(user: NonNullable<Parameters<typeof db.upsertUser>[0]> & { id?: number; role?: string; center?: string; jobTitle?: string | null; shift?: string }) {
   return {
     id: user.id ?? 0,
@@ -62,7 +68,10 @@ export const appRouter = router({
     signupWithGoogle: publicProcedure.input(z.object({
       role: z.enum(["user", "auditor", "admin"]),
       employeeId: z.number().int().positive().optional(),
-      employeeCode: z.string().min(1).max(64),
+      employeeCode: z.string().trim().min(1, "Ingresa el código de empleado.").max(64),
+      confirmEmployeeCode: z.string().trim().min(1, "Confirma el código de empleado.").max(64).optional(),
+      name: z.string().trim().max(160).optional(),
+      inviteCode: z.string().trim().max(128).optional(),
       credential: z.string().min(20).max(4096),
     })).mutation(async ({ input, ctx }) => {
       enforceRateLimit({
@@ -70,14 +79,15 @@ export const appRouter = router({
         limit: 10,
         windowMs: 60_000,
       });
-      let identity: { email: string; googleSub: string };
+      let identity: { email: string; googleSub: string; name?: string };
       try { identity = await verifyGoogleIdToken(input.credential); }
       catch { throw new TRPCError({ code: "UNAUTHORIZED", message: "No se pudo validar la cuenta de Google." }); }
       const client = await db.getDb();
       if (!client) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "NeonDB no está configurada." });
 
       let employee: Awaited<ReturnType<typeof client.employee.findUnique>> = null;
-      let account;
+      let account = null;
+      let staffDisplayName = "";
       if (input.role === "user") {
         if (!input.employeeId) throw new TRPCError({ code: "BAD_REQUEST", message: "Selecciona la sede y el colaborador." });
         employee = await client.employee.findUnique({ where: { id: input.employeeId } });
@@ -85,8 +95,25 @@ export const appRouter = router({
         account = await client.user.findFirst({ where: { employeeCode: employee.code, center: employee.center, role: "user" } });
         if (account && !account.isActive) throw new TRPCError({ code: "FORBIDDEN", message: "Esta cuenta está desactivada. Solicita ayuda a un administrador." });
       } else {
-        account = await client.user.findFirst({ where: { employeeCode: input.employeeCode, role: input.role, isActive: true } });
-        if (!account) throw new TRPCError({ code: "UNAUTHORIZED", message: "El código no corresponde a una cuenta activa del tipo seleccionado." });
+        if (!input.confirmEmployeeCode || input.employeeCode !== input.confirmEmployeeCode) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Los códigos de empleado no coinciden." });
+        }
+        const expectedInviteCode = (input.role === "admin" ? ENV.adminSignupCode : ENV.auditorSignupCode).trim();
+        if (!expectedInviteCode) {
+          const varName = input.role === "admin" ? "ADMIN_SIGNUP_CODE" : "AUDITOR_SIGNUP_CODE";
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: `El registro para este rol no está habilitado. Configura ${varName} en el servidor.`,
+          });
+        }
+        if (!input.inviteCode || !safeEqualString(input.inviteCode, expectedInviteCode)) {
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "La clave de invitación no es válida para el tipo de cuenta seleccionado.",
+          });
+        }
+        const fallbackName = identity.name?.trim() || identity.email.split("@")[0] || (input.role === "admin" ? "Administrador" : "Auditor");
+        staffDisplayName = input.name?.trim() || fallbackName;
       }
 
       const googleOwner = await client.user.findUnique({ where: { googleSub: identity.googleSub }, select: { id: true } });
@@ -95,12 +122,33 @@ export const appRouter = router({
       const emailOwner = await client.user.findUnique({ where: { email: identity.email }, select: { id: true } });
       if (emailOwner && emailOwner.id !== account?.id) throw new TRPCError({ code: "CONFLICT", message: "El correo de Google ya está vinculado a otro perfil." });
 
-      const openId = account?.openId ?? `employee:${employee!.center}:${employee!.code}`;
+      const openId = account?.openId ?? (input.role === "user"
+        ? `employee:${employee!.center}:${employee!.code}`
+        : `google:${createHash("sha256").update(identity.googleSub).digest("hex").slice(0, 40)}`);
       let user;
       try {
         user = account
           ? await client.user.update({ where: { id: account.id }, data: { email: identity.email, emailVerified: true, googleSub: identity.googleSub, loginMethod: "google", lastSignedIn: new Date() } })
-          : await client.user.create({ data: { openId, name: employee!.name, employeeCode: employee!.code, email: identity.email, emailVerified: true, googleSub: identity.googleSub, loginMethod: "google", role: "user", center: employee!.center, jobTitle: employee!.jobTitle, shift: employee!.shift } });
+          : input.role === "user"
+            ? await client.user.create({ data: { openId, name: employee!.name, employeeCode: employee!.code, email: identity.email, emailVerified: true, googleSub: identity.googleSub, loginMethod: "google", role: "user", center: employee!.center, jobTitle: employee!.jobTitle, shift: employee!.shift } })
+            : await client.user.create({
+                data: {
+                  openId,
+                  name: staffDisplayName,
+                  employeeCode: input.employeeCode,
+                  email: identity.email,
+                  emailVerified: true,
+                  googleSub: identity.googleSub,
+                  loginMethod: "google",
+                  teamRole: input.role,
+                  role: input.role,
+                  center: "MANAGUA",
+                  jobTitle: input.role === "admin" ? "Administrador General" : "Auditor Operativo",
+                  shift: "DIURNO",
+                  isActive: true,
+                  lastSignedIn: new Date(),
+                },
+              });
       } catch {
         throw new TRPCError({ code: "CONFLICT", message: "No se pudo vincular Google porque el correo o perfil ya existe." });
       }

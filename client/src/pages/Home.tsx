@@ -1229,7 +1229,10 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: (user: LoggedInUser) => void 
   const employeesQuery = trpc.auth.signupEmployees.useQuery(undefined, { enabled: signup && accountType === "user" });
   const signupWithGoogle = trpc.auth.signupWithGoogle.useMutation();
   const [name, setName] = useState("");
+  const [signupName, setSignupName] = useState("");
   const [employeeCode, setEmployeeCode] = useState("");
+  const [confirmEmployeeCode, setConfirmEmployeeCode] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [employeeId, setEmployeeId] = useState(0);
   const [googleCredential, setGoogleCredential] = useState("");
   const [googleScriptReady, setGoogleScriptReady] = useState(false);
@@ -1283,9 +1286,31 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: (user: LoggedInUser) => void 
     e.preventDefault(); setErrorMsg(null);
     try {
       if (!googleCredential) throw new Error("Primero autoriza tu cuenta de Google.");
-      if (accountType === "user" && !employeeId) throw new Error("Selecciona la sede y el colaborador.");
-      const result = await signupWithGoogle.mutateAsync({ role: accountType, employeeId: accountType === "user" ? employeeId : undefined, employeeCode, credential: googleCredential });
-      onLoggedIn(result.user);
+      if (accountType === "user") {
+        if (!employeeId) throw new Error("Selecciona la sede y el colaborador.");
+        const result = await signupWithGoogle.mutateAsync({
+          role: "user",
+          employeeId,
+          employeeCode: employeeCode.trim(),
+          credential: googleCredential,
+        });
+        onLoggedIn(result.user);
+      } else {
+        const trimmedCode = employeeCode.trim();
+        const trimmedConfirm = confirmEmployeeCode.trim();
+        if (!trimmedCode || !trimmedConfirm) throw new Error("Ingresa y confirma el código de empleado.");
+        if (trimmedCode !== trimmedConfirm) throw new Error("Los códigos de empleado no coinciden.");
+        if (!inviteCode.trim()) throw new Error("Ingresa la clave de invitación del rol seleccionado.");
+        const result = await signupWithGoogle.mutateAsync({
+          role: accountType,
+          employeeCode: trimmedCode,
+          confirmEmployeeCode: trimmedConfirm,
+          name: signupName.trim() || undefined,
+          inviteCode: inviteCode.trim(),
+          credential: googleCredential,
+        });
+        onLoggedIn(result.user);
+      }
     } catch (err) { setErrorMsg(err instanceof Error ? err.message : "No se pudo completar el registro"); }
   };
 
@@ -1352,10 +1377,21 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: (user: LoggedInUser) => void 
             {googleClientId ? <><div id="google-signup-button" className="flex justify-center"/><p className="text-center text-[11px] text-slate-500">Autoriza tu cuenta de Google para continuar. No necesitas ingresar tu correo ni un código por email.</p></> : <p className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">Google OAuth no está configurado. Configura GOOGLE_CLIENT_ID para habilitar el registro.</p>}
           </> : <>
             <p className="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">Cuenta de Google autorizada. Completa los datos del colaborador para continuar.</p>
-            <label className="block text-xs font-bold text-slate-600">Tipo de cuenta<select value={accountType} onChange={(e) => { setAccountType(e.target.value as typeof accountType); setEmployeeId(0); }} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm"><option value="user">Auxiliar</option><option value="auditor">Auditor</option><option value="admin">Administrador</option></select></label>
-            {accountType === "user" && <label className="block text-xs font-bold text-slate-600">Sede y colaborador<select required value={employeeId || ""} onChange={(e) => setEmployeeId(Number(e.target.value))} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm"><option value="">Selecciona tu perfil</option>{employeesQuery.data?.map((employee) => <option key={employee.id} value={employee.id}>{employee.center} · {employee.name}</option>)}</select></label>}
-            {accountType !== "user" && <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">El código debe pertenecer a una cuenta activa de tipo {accountType === "admin" ? "Administrador" : "Auditor"} ya registrada. La selección no concede permisos por sí sola.</p>}
-            <label className="block text-xs font-bold text-slate-600">Código de empleado<input required value={employeeCode} onChange={(e) => setEmployeeCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3" /></label>
+            <label className="block text-xs font-bold text-slate-600">Tipo de cuenta<select value={accountType} onChange={(e) => { setAccountType(e.target.value as typeof accountType); setEmployeeId(0); setEmployeeCode(""); setConfirmEmployeeCode(""); setInviteCode(""); setErrorMsg(null); }} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm"><option value="user">Auxiliar</option><option value="auditor">Auditor</option><option value="admin">Administrador</option></select></label>
+            {accountType === "user" ? (
+              <>
+                <label className="block text-xs font-bold text-slate-600">Sede y colaborador<select required value={employeeId || ""} onChange={(e) => setEmployeeId(Number(e.target.value))} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm"><option value="">Selecciona tu perfil</option>{employeesQuery.data?.map((employee) => <option key={employee.id} value={employee.id}>{employee.center} · {employee.name}</option>)}</select></label>
+                <label className="block text-xs font-bold text-slate-600">Código de empleado<input required value={employeeCode} onChange={(e) => setEmployeeCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3" /></label>
+              </>
+            ) : (
+              <>
+                <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Se registrará el código de empleado que ingreses para tu cuenta de {accountType === "admin" ? "Administrador" : "Auditor"}. Requiere la clave de invitación del rol.</p>
+                <label className="block text-xs font-bold text-slate-600">Nombre completo (opcional)<input value={signupName} onChange={(e) => setSignupName(e.target.value)} placeholder="Se usará tu nombre de Google si lo dejas vacío" className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm" /></label>
+                <label className="block text-xs font-bold text-slate-600">Ingresar código de empleado<input required value={employeeCode} onChange={(e) => setEmployeeCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm" /></label>
+                <label className="block text-xs font-bold text-slate-600">Confirmar código de empleado<input required value={confirmEmployeeCode} onChange={(e) => setConfirmEmployeeCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm" /></label>
+                <label className="block text-xs font-bold text-slate-600">Clave de invitación de {accountType === "admin" ? "Administrador" : "Auditor"}<input required type="password" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm" /></label>
+              </>
+            )}
           </>}
           {errorMsg && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{errorMsg}</div>}
           {googleCredential && <Button type="submit" disabled={signupWithGoogle.isPending} className="h-11 w-full rounded-xl bg-[#102A43]">{signupWithGoogle.isPending ? "Creando cuenta…" : "Crear cuenta e ingresar"}</Button>}
@@ -1363,7 +1399,7 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: (user: LoggedInUser) => void 
 
         {!signup && googleClientId && <div className="mt-4"><div id="google-login-button" className="flex justify-center"/><p className="mt-2 text-center text-[11px] text-slate-500">Inicia sesión con Google usando el correo verificado de tu cuenta.</p></div>}
 
-        <button type="button" onClick={() => { setSignup(!signup); setErrorMsg(null); setGoogleCredential(""); setEmployeeId(0); setEmployeeCode(""); }} className="mt-4 w-full text-center text-xs font-bold text-[#2C7A9B] hover:underline">{signup ? "Ya tengo cuenta · Iniciar sesión" : "Crear cuenta de colaborador"}</button>
+        <button type="button" onClick={() => { setSignup(!signup); setErrorMsg(null); setGoogleCredential(""); setEmployeeId(0); setEmployeeCode(""); setConfirmEmployeeCode(""); setSignupName(""); setInviteCode(""); }} className="mt-4 w-full text-center text-xs font-bold text-[#2C7A9B] hover:underline">{signup ? "Ya tengo cuenta · Iniciar sesión" : "Crear cuenta de colaborador"}</button>
 
       </div>
     </div>

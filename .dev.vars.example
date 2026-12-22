@@ -2,6 +2,8 @@
 DATABASE_URL="postgresql://USER:PASSWORD@HOST/neondb?sslmode=require"
 JWT_SECRET="replace-with-a-random-secret-of-at-least-32-characters"
 GOOGLE_CLIENT_ID="your-google-oauth-client-id"
+ADMIN_SIGNUP_CODE=""
+AUDITOR_SIGNUP_CODE=""
 GEMINI_API_KEY=""
 
 # Optional: map display settings

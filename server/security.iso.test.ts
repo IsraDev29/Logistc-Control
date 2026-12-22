@@ -7,6 +7,7 @@ import { securityHeadersMiddleware } from "./_core/securityHeaders";
 import { signSessionCookie } from "./auth";
 import { appRouter } from "./routers";
 import * as db from "./db";
+import * as googleOAuth from "./googleOAuth";
 import { calculateAttendance, calculateDeliveryRoute, safeDivide } from "../shared/formulas";
 
 vi.stubEnv("DATABASE_URL", "");
@@ -198,12 +199,16 @@ describe("ISO 27001/27002 security & data integrity audit tests", () => {
       JWT_SECRET: "secret-jwt-value",
       GEMINI_API_KEY: "secret-gemini-key",
       BREVO_API_KEY: "secret-brevo-key",
+      ADMIN_SIGNUP_CODE: "secret-admin-invite",
+      AUDITOR_SIGNUP_CODE: "secret-auditor-invite",
       GOOGLE_CLIENT_ID: "public-client-id<script>",
     });
     expect(script).not.toContain("secret-db-password");
     expect(script).not.toContain("secret-jwt-value");
     expect(script).not.toContain("secret-gemini-key");
     expect(script).not.toContain("secret-brevo-key");
+    expect(script).not.toContain("secret-admin-invite");
+    expect(script).not.toContain("secret-auditor-invite");
     expect(script).not.toContain("<script>");
   });
 
@@ -358,5 +363,130 @@ describe("ISO 27001/27002 security & data integrity audit tests", () => {
     expect(flete.cpkFreightCost).toBe(3000);
     expect(flete.otif).toBeNull();
     expect(flete.costPerDelivery).toBeNull();
+  });
+
+  it("A.5.15/A.8.5: protects admin and auditor Google signup with invite codes and employee code confirmation", async () => {
+    const fakeCred = "x".repeat(40);
+    const createdUsers: Array<Record<string, unknown>> = [];
+    const fakeClient = {
+      employee: { findUnique: vi.fn().mockResolvedValue(null) },
+      user: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        findUnique: vi.fn().mockResolvedValue(null),
+        create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+          const row = { id: 900 + createdUsers.length, ...data };
+          createdUsers.push(row);
+          return row;
+        }),
+        update: vi.fn(),
+      },
+    };
+    const oauthSpy = vi.spyOn(googleOAuth, "verifyGoogleIdToken").mockResolvedValue({
+      email: "nuevo.auditor@example.com",
+      googleSub: "google-sub-new-auditor-001",
+      name: "Carlos Auditor",
+    });
+    const dbSpy = vi.spyOn(db, "getDb").mockResolvedValue(fakeClient as unknown as Awaited<ReturnType<typeof db.getDb>>);
+
+    try {
+      const c = anon();
+
+      // Fails closed when invite code env var is missing
+      vi.stubEnv("ADMIN_SIGNUP_CODE", "");
+      vi.stubEnv("AUDITOR_SIGNUP_CODE", "");
+      await expect(
+        c.auth.signupWithGoogle({
+          role: "auditor",
+          employeeCode: "AUD-NEW-99",
+          confirmEmployeeCode: "AUD-NEW-99",
+          inviteCode: "anything",
+          credential: fakeCred,
+        })
+      ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+
+      vi.stubEnv("ADMIN_SIGNUP_CODE", "ADM-SECRET-2026");
+      vi.stubEnv("AUDITOR_SIGNUP_CODE", "AUD-SECRET-2026");
+
+      // Rejects mismatched employee code confirmation
+      await expect(
+        c.auth.signupWithGoogle({
+          role: "auditor",
+          employeeCode: "AUD-NEW-99",
+          confirmEmployeeCode: "AUD-OTHER",
+          inviteCode: "AUD-SECRET-2026",
+          credential: fakeCred,
+        })
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+      // Rejects wrong invite code (even if it matches the other role)
+      await expect(
+        c.auth.signupWithGoogle({
+          role: "admin",
+          employeeCode: "ADM-NEW-77",
+          confirmEmployeeCode: "ADM-NEW-77",
+          inviteCode: "AUD-SECRET-2026",
+          credential: fakeCred,
+        })
+      ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+
+      // Creates active auditor using Google name without requiring pre-existing employee code
+      const resAuditor = await c.auth.signupWithGoogle({
+        role: "auditor",
+        employeeCode: "AUD-NEW-99",
+        confirmEmployeeCode: "AUD-NEW-99",
+        inviteCode: "AUD-SECRET-2026",
+        credential: fakeCred,
+      });
+      expect(resAuditor.success).toBe(true);
+      expect(resAuditor.user.role).toBe("auditor");
+      expect(resAuditor.user.name).toBe("Carlos Auditor");
+      expect(resAuditor.user).not.toHaveProperty("employeeCode");
+      expect(createdUsers[0]).toMatchObject({
+        employeeCode: "AUD-NEW-99",
+        role: "auditor",
+        isActive: true,
+        name: "Carlos Auditor",
+      });
+      expect(fakeClient.user.findFirst).not.toHaveBeenCalled();
+
+      // Creates active admin using optional custom name override
+      oauthSpy.mockResolvedValueOnce({
+        email: "nueva.admin@example.com",
+        googleSub: "google-sub-new-admin-002",
+        name: "Google Name",
+      });
+      const resAdmin = await c.auth.signupWithGoogle({
+        role: "admin",
+        employeeCode: "ADM-NEW-77",
+        confirmEmployeeCode: "ADM-NEW-77",
+        name: "Ana Administradora",
+        inviteCode: "ADM-SECRET-2026",
+        credential: fakeCred,
+      });
+      expect(resAdmin.success).toBe(true);
+      expect(resAdmin.user.role).toBe("admin");
+      expect(resAdmin.user.name).toBe("Ana Administradora");
+      expect(createdUsers[1]).toMatchObject({
+        employeeCode: "ADM-NEW-77",
+        role: "admin",
+        isActive: true,
+        name: "Ana Administradora",
+      });
+
+      // Rejects duplicate Google account
+      fakeClient.user.findUnique.mockResolvedValueOnce({ id: 900 });
+      await expect(
+        c.auth.signupWithGoogle({
+          role: "auditor",
+          employeeCode: "AUD-NEW-100",
+          confirmEmployeeCode: "AUD-NEW-100",
+          inviteCode: "AUD-SECRET-2026",
+          credential: fakeCred,
+        })
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+    } finally {
+      oauthSpy.mockRestore();
+      dbSpy.mockRestore();
+    }
   });
 });

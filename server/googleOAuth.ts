@@ -12,5 +12,7 @@ export async function verifyGoogleIdToken(credential: string) {
   if (payload.email_verified !== true || typeof payload.email !== "string" || typeof payload.sub !== "string") {
     throw new Error("Google no devolvió un correo verificado.");
   }
-  return { email: payload.email.trim().toLowerCase(), googleSub: payload.sub };
+  const email = payload.email.trim().toLowerCase();
+  const name = typeof payload.name === "string" && payload.name.trim() ? payload.name.trim() : "";
+  return { email, googleSub: payload.sub, name };
 }
