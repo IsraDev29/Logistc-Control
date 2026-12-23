@@ -336,16 +336,14 @@ export const appRouter = router({
       db.getDashboardTrends(ctx.user.role === "admin" ? undefined : ctx.user.id)
     ),
     summary: protectedProcedure.query(async ({ ctx }) => {
-      const [dbOnline, totals] = await Promise.all([
-        db.isDatabaseOnline(),
-        db.getDashboardAggregates(
-          ctx.user.role === "user"
-            ? { employeeCode: ctx.user.employeeCode, center: ctx.user.center }
-            : ctx.user.role === "admin"
-              ? undefined
-              : { createdByUserId: ctx.user.id }
-        ),
-      ]);
+      const totals = await db.getDashboardAggregates(
+        ctx.user.role === "user"
+          ? { employeeCode: ctx.user.employeeCode, center: ctx.user.center }
+          : ctx.user.role === "admin"
+            ? undefined
+            : { createdByUserId: ctx.user.id }
+      );
+      const dbOnline = totals.dbOnline;
       const attendance = totals.attendance;
       const hino = totals.hino;
       const routes = totals.delivery;
@@ -630,35 +628,9 @@ export const appRouter = router({
       })).mutation(({ input, ctx }) => db.saveDeliveryRoute({ ...input, actorUserId: ctx.user.id, actorName: ctx.user.name, actorRole: ctx.user.role })),
     delete: auditorOrAdminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(({ input, ctx }) => db.deleteDeliveryRoute(input.id, ctx.user.name, ctx.user.role, ctx.user.id)),
 
-    kpisByChannel: auditorOrAdminProcedure.query(async ({ ctx }) => {
-      const routes = await db.listDeliveryRoutes({
-        createdByUserId: ctx.user.role === "admin" ? undefined : ctx.user.id,
-        take: 10000,
-      });
-      const channels = Array.from(new Set(routes.map((r) => r.channel)));
-      return channels.map((channel) => {
-        const list = routes.filter((r) => r.channel === channel);
-        const trips = list.length;
-        const sales = list.reduce((s, r) => s + r.invoicedPresale, 0);
-        const returns = list.reduce((s, r) => s + r.returnAmount, 0);
-        const capacity = list.reduce((s, r) => s + r.capacity, 0);
-        const clients = list.reduce((s, r) => s + r.clientsCount, 0);
-        const complete = list.reduce((s, r) => s + r.completeDeliveries, 0);
-        const totalCost = list.reduce((s, r) => s + r.totalRouteCost, 0);
-        return {
-          channel,
-          trips,
-          sales,
-          returns,
-          returnPct: safeDivide(returns, sales),
-          truckFill: safeDivide(sales, capacity),
-          effectiveness: safeDivide(sales - returns, sales),
-          otif: safeDivide(complete, clients),
-          costPerDelivery: safeDivide(totalCost, clients),
-          costToServePct: safeDivide(totalCost, sales),
-        };
-      });
-    }),
+    kpisByChannel: auditorOrAdminProcedure.query(({ ctx }) =>
+      db.getDeliveryKpisByChannel(ctx.user.role === "admin" ? undefined : ctx.user.id)
+    ),
   }),
 
   deliveryPlans: router({

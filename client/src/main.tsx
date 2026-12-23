@@ -1,6 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { httpBatchLink } from "@trpc/client";
+import { httpLink } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
@@ -26,7 +26,9 @@ if (import.meta.env.DEV) {
 
 const trpcClient = trpc.createClient({
   links: [
-    httpBatchLink({
+    // Send each query/mutation in its own request so Cloudflare Workers do not
+    // hit per-request CPU limits (503 / Error 1102) from large tRPC batches.
+    httpLink({
       url: "/api/trpc",
       transformer: superjson,
       async fetch(input, init) {

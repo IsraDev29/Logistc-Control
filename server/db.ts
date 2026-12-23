@@ -186,25 +186,125 @@ export async function getDashboardAggregates(
 ) {
   const isEmployee = scope !== undefined && "employeeCode" in scope;
   const ownerUserId = scope !== undefined && "createdByUserId" in scope ? scope.createdByUserId : undefined;
-  const ownerWhere = ownerUserId !== undefined ? { createdByUserId: ownerUserId } : {};
   const client = await getDb();
   if (client) {
     try {
-      const attendanceWhere = isEmployee
-        ? { employeeCode: scope.employeeCode, center: scope.center as "ALMACEN" | "MANAGUA" | "ESTELI" }
-        : ownerWhere;
-      const [attendance, totalBreakfast, totalDinner, hino, provisions, routes] = await Promise.all([
-        client.attendanceRecord.aggregate({ where: attendanceWhere, _count: { _all: true }, _sum: { overtimeMinutes: true, overtimeCost: true } }),
-        client.attendanceRecord.count({ where: { ...attendanceWhere, breakfastAllowance: true } }),
-        client.attendanceRecord.count({ where: { ...attendanceWhere, dinnerAllowance: true } }),
-        isEmployee ? Promise.resolve(null) : client.hinoTrip.aggregate({ where: ownerWhere, _count: { _all: true }, _sum: { savings: true, executedLiters: true } }),
-        isEmployee ? Promise.resolve(0) : client.hinoTrip.count({ where: { ...ownerWhere, status: "PROVISION" } }),
-        isEmployee ? Promise.resolve(null) : client.deliveryRoute.aggregate({ where: ownerWhere, _count: { _all: true }, _sum: { invoicedPresale: true, returnAmount: true, clientsCount: true, completeDeliveries: true, totalRouteCost: true, km: true, boxesDispatched: true, totalMinutes: true, capacity: true } }),
-      ]);
+      const attendanceFilter = isEmployee
+        ? Prisma.sql`"employeeCode" = ${scope.employeeCode} AND "center" = ${scope.center}::"center"`
+        : ownerUserId !== undefined
+          ? Prisma.sql`"createdByUserId" = ${ownerUserId}`
+          : Prisma.sql`TRUE`;
+      const ownerFilter = ownerUserId !== undefined
+        ? Prisma.sql`"createdByUserId" = ${ownerUserId}`
+        : Prisma.sql`TRUE`;
+      const rows = await client.$queryRaw<Array<{
+        attCount: number;
+        attOvertimeMinutes: number;
+        attOvertimeCost: number;
+        attBreakfast: number;
+        attDinner: number;
+        hinoCount: number;
+        hinoSavings: number;
+        hinoLiters: number;
+        hinoProvisions: number;
+        routeCount: number;
+        routePresale: number;
+        routeReturns: number;
+        routeClients: number;
+        routeComplete: number;
+        routeCost: number;
+        routeKm: number;
+        routeBoxes: number;
+        routeMinutes: number;
+        routeCapacity: number;
+      }>>(Prisma.sql`
+        SELECT
+          att.cnt AS "attCount",
+          att.ot_min AS "attOvertimeMinutes",
+          att.ot_cost AS "attOvertimeCost",
+          att.breakfast AS "attBreakfast",
+          att.dinner AS "attDinner",
+          hino.cnt AS "hinoCount",
+          hino.savings AS "hinoSavings",
+          hino.liters AS "hinoLiters",
+          hino.provisions AS "hinoProvisions",
+          dr.cnt AS "routeCount",
+          dr.presale AS "routePresale",
+          dr.returns AS "routeReturns",
+          dr.clients AS "routeClients",
+          dr.complete AS "routeComplete",
+          dr.cost AS "routeCost",
+          dr.km AS "routeKm",
+          dr.boxes AS "routeBoxes",
+          dr.minutes AS "routeMinutes",
+          dr.capacity AS "routeCapacity"
+        FROM (
+          SELECT
+            COUNT(*)::int AS cnt,
+            COALESCE(SUM("overtimeMinutes"), 0)::int AS ot_min,
+            COALESCE(SUM("overtimeCost"), 0)::double precision AS ot_cost,
+            COUNT(*) FILTER (WHERE "breakfastAllowance" = true)::int AS breakfast,
+            COUNT(*) FILTER (WHERE "dinnerAllowance" = true)::int AS dinner
+          FROM "attendance_records"
+          WHERE ${attendanceFilter}
+        ) att
+        CROSS JOIN (
+          SELECT
+            COUNT(*)::int AS cnt,
+            COALESCE(SUM("savings"), 0)::double precision AS savings,
+            COALESCE(SUM("executedLiters"), 0)::double precision AS liters,
+            COUNT(*) FILTER (WHERE "status" = 'PROVISION')::int AS provisions
+          FROM "hino_trips"
+          WHERE ${isEmployee ? Prisma.sql`FALSE` : ownerFilter}
+        ) hino
+        CROSS JOIN (
+          SELECT
+            COUNT(*)::int AS cnt,
+            COALESCE(SUM("invoicedPresale"), 0)::double precision AS presale,
+            COALESCE(SUM("returnAmount"), 0)::double precision AS returns,
+            COALESCE(SUM("clientsCount"), 0)::int AS clients,
+            COALESCE(SUM("completeDeliveries"), 0)::int AS complete,
+            COALESCE(SUM("totalRouteCost"), 0)::double precision AS cost,
+            COALESCE(SUM("km"), 0)::double precision AS km,
+            COALESCE(SUM("boxesDispatched"), 0)::double precision AS boxes,
+            COALESCE(SUM("totalMinutes"), 0)::int AS minutes,
+            COALESCE(SUM("capacity"), 0)::double precision AS capacity
+          FROM "delivery_routes"
+          WHERE ${isEmployee ? Prisma.sql`FALSE` : ownerFilter}
+        ) dr
+      `);
+      const row = rows[0];
       return {
-        attendance: { count: attendance._count._all, overtimeMinutes: attendance._sum.overtimeMinutes ?? 0, overtimeCost: attendance._sum.overtimeCost ?? 0, breakfast: totalBreakfast, dinner: totalDinner },
-        hino: hino ? { count: hino._count._all, savings: hino._sum.savings ?? 0, liters: hino._sum.executedLiters ?? 0, provisions } : null,
-        delivery: routes ? { count: routes._count._all, presale: routes._sum.invoicedPresale ?? 0, returns: routes._sum.returnAmount ?? 0, clients: routes._sum.clientsCount ?? 0, complete: routes._sum.completeDeliveries ?? 0, cost: routes._sum.totalRouteCost ?? 0, km: routes._sum.km ?? 0, boxes: routes._sum.boxesDispatched ?? 0, minutes: routes._sum.totalMinutes ?? 0, capacity: routes._sum.capacity ?? 0 } : null,
+        dbOnline: true,
+        attendance: {
+          count: row?.attCount ?? 0,
+          overtimeMinutes: row?.attOvertimeMinutes ?? 0,
+          overtimeCost: row?.attOvertimeCost ?? 0,
+          breakfast: row?.attBreakfast ?? 0,
+          dinner: row?.attDinner ?? 0,
+        },
+        hino: isEmployee
+          ? null
+          : {
+              count: row?.hinoCount ?? 0,
+              savings: row?.hinoSavings ?? 0,
+              liters: row?.hinoLiters ?? 0,
+              provisions: row?.hinoProvisions ?? 0,
+            },
+        delivery: isEmployee
+          ? null
+          : {
+              count: row?.routeCount ?? 0,
+              presale: row?.routePresale ?? 0,
+              returns: row?.routeReturns ?? 0,
+              clients: row?.routeClients ?? 0,
+              complete: row?.routeComplete ?? 0,
+              cost: row?.routeCost ?? 0,
+              km: row?.routeKm ?? 0,
+              boxes: row?.routeBoxes ?? 0,
+              minutes: row?.routeMinutes ?? 0,
+              capacity: row?.routeCapacity ?? 0,
+            },
       };
     } catch (err) {
       console.error("[Database] getDashboardAggregates failed:", err);
@@ -222,6 +322,7 @@ export async function getDashboardAggregates(
     isEmployee ? Promise.resolve([]) : listDeliveryRoutes({ createdByUserId: ownerUserId, take: 10000 }),
   ]);
   return {
+    dbOnline: false,
     attendance: { count: attendance.length, overtimeMinutes: attendance.reduce((sum, row) => sum + (row.overtimeMinutes || 0), 0), overtimeCost: attendance.reduce((sum, row) => sum + (row.overtimeCost || 0), 0), breakfast: attendance.filter((row) => row.breakfastAllowance).length, dinner: attendance.filter((row) => row.dinnerAllowance).length },
     hino: isEmployee ? null : { count: hinoRows.length, savings: hinoRows.reduce((sum, row) => sum + (row.savings || 0), 0), liters: hinoRows.reduce((sum, row) => sum + (row.executedLiters || 0), 0), provisions: hinoRows.filter((row) => row.status === "PROVISION").length },
     delivery: isEmployee ? null : { count: routeRows.length, presale: routeRows.reduce((sum, row) => sum + row.invoicedPresale, 0), returns: routeRows.reduce((sum, row) => sum + row.returnAmount, 0), clients: routeRows.reduce((sum, row) => sum + row.clientsCount, 0), complete: routeRows.reduce((sum, row) => sum + row.completeDeliveries, 0), cost: routeRows.reduce((sum, row) => sum + row.totalRouteCost, 0), km: routeRows.reduce((sum, row) => sum + row.km, 0), boxes: routeRows.reduce((sum, row) => sum + (row.boxesDispatched || 0), 0), minutes: routeRows.reduce((sum, row) => sum + (row.totalMinutes || 0), 0), capacity: routeRows.reduce((sum, row) => sum + row.capacity, 0) },
@@ -1242,6 +1343,74 @@ export async function listDeliveryRoutes(filter?: { fromDate?: string; toDate?: 
     }
   }
   return memoryDeliveryRoutes.filter((r) => (filter?.createdByUserId === undefined || r.createdByUserId === filter.createdByUserId) && (!filter?.fromDate || r.date >= filter.fromDate) && (!filter?.toDate || r.date <= filter.toDate) && (!filter?.search || `${r.destination} ${r.deliveryGroup} ${r.hhRoute} ${r.presaleCode}`.toLowerCase().includes(filter.search.toLowerCase()))).slice(filter?.skip ?? 0, (filter?.skip ?? 0) + (filter?.take ?? 200));
+}
+
+export async function getDeliveryKpisByChannel(ownerUserId?: number) {
+  const client = await getDb();
+  if (client) {
+    try {
+      const groups = await client.deliveryRoute.groupBy({
+        by: ["channel"],
+        where: ownerUserId !== undefined ? { createdByUserId: ownerUserId } : {},
+        _count: { _all: true },
+        _sum: {
+          invoicedPresale: true,
+          returnAmount: true,
+          capacity: true,
+          clientsCount: true,
+          completeDeliveries: true,
+          totalRouteCost: true,
+        },
+      });
+      return groups.map((g) => {
+        const sales = g._sum.invoicedPresale ?? 0;
+        const returns = g._sum.returnAmount ?? 0;
+        const capacity = g._sum.capacity ?? 0;
+        const clients = g._sum.clientsCount ?? 0;
+        const complete = g._sum.completeDeliveries ?? 0;
+        const totalCost = g._sum.totalRouteCost ?? 0;
+        return {
+          channel: g.channel,
+          trips: g._count._all,
+          sales,
+          returns,
+          returnPct: safeDivide(returns, sales),
+          truckFill: safeDivide(sales, capacity),
+          effectiveness: safeDivide(sales - returns, sales),
+          otif: safeDivide(complete, clients),
+          costPerDelivery: safeDivide(totalCost, clients),
+          costToServePct: safeDivide(totalCost, sales),
+        };
+      });
+    } catch (err) {
+      console.error("[Database] getDeliveryKpisByChannel failed:", err);
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "No se pudieron consultar los KPIs por canal en NeonDB." });
+    }
+  }
+  const routes = await listDeliveryRoutes({ createdByUserId: ownerUserId, take: 10000 });
+  const channels = Array.from(new Set(routes.map((r) => r.channel)));
+  return channels.map((channel) => {
+    const list = routes.filter((r) => r.channel === channel);
+    const trips = list.length;
+    const sales = list.reduce((s, r) => s + r.invoicedPresale, 0);
+    const returns = list.reduce((s, r) => s + r.returnAmount, 0);
+    const capacity = list.reduce((s, r) => s + r.capacity, 0);
+    const clients = list.reduce((s, r) => s + r.clientsCount, 0);
+    const complete = list.reduce((s, r) => s + r.completeDeliveries, 0);
+    const totalCost = list.reduce((s, r) => s + r.totalRouteCost, 0);
+    return {
+      channel,
+      trips,
+      sales,
+      returns,
+      returnPct: safeDivide(returns, sales),
+      truckFill: safeDivide(sales, capacity),
+      effectiveness: safeDivide(sales - returns, sales),
+      otif: safeDivide(complete, clients),
+      costPerDelivery: safeDivide(totalCost, clients),
+      costToServePct: safeDivide(totalCost, sales),
+    };
+  });
 }
 
 export async function saveDeliveryRoute(input: {
