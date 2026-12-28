@@ -1765,7 +1765,7 @@ export default function Home() {
       return { title: "Auditoría", eyebrow: "Administración · Trazabilidad", content: <AuditView /> };
     }
     if (isStaff && location === "/reportes") {
-      return { title: "Reportes", eyebrow: "Administración · Exportación", content: <ReportsView isAdmin={user.role === "admin"} /> };
+      return { title: "Reportes", eyebrow: "Administración · Metabase", content: <ReportsView isAdmin={user.role === "admin"} /> };
     }
     return {
       title: isStaff ? "Resumen operativo" : "Mi perfil operativo",

@@ -23,4 +23,17 @@ describe("Google client id resolution", () => {
     expect(script).not.toContain("secret-jwt-value");
     expect(script).not.toContain("secret-db-password");
   });
+
+  it("publishes the configurable API and Metabase URLs without secrets", () => {
+    const env = {
+      VITE_API_BASE_URL: "https://sigol-api.example",
+      VITE_METABASE_URL: "https://metabase.example",
+      JWT_SECRET: "secret-jwt-value",
+    };
+    expect(publicAppConfig(env)).toMatchObject({
+      apiBaseUrl: "https://sigol-api.example",
+      metabaseUrl: "https://metabase.example",
+    });
+    expect(publicAppScript(env)).not.toContain("secret-jwt-value");
+  });
 });

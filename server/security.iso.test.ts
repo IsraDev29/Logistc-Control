@@ -236,9 +236,10 @@ describe("ISO 27001/27002 security & data integrity audit tests", () => {
     await expect(signSessionCookie({ openId: "cred:TEST" })).rejects.toThrow("32");
 
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("FRONTEND_ORIGIN", "https://sigol.example");
     expect(getSessionCookieOptions({} as never)).toMatchObject({
       httpOnly: true,
-      sameSite: "lax",
+      sameSite: "none",
       secure: true,
       path: "/",
     });

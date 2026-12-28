@@ -191,8 +191,21 @@ export default defineConfig({
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
   },
+  preview: {
+    host: true,
+    port: Number(process.env.WEB_PORT || 4173),
+    strictPort: true,
+  },
   server: {
     host: true,
+    port: Number(process.env.WEB_PORT || 5173),
+    strictPort: true,
+    proxy: {
+      "/api": {
+        target: process.env.VITE_API_PROXY_TARGET || "http://127.0.0.1:3001",
+        changeOrigin: true,
+      },
+    },
     allowedHosts: [
       ".manuspre.computer",
       ".manus.computer",

@@ -28,6 +28,9 @@ importers:
       '@prisma/adapter-neon':
         specifier: 6.19.1
         version: 6.19.1
+      '@prisma/adapter-pg':
+        specifier: 6.19.1
+        version: 6.19.1
       '@prisma/client':
         specifier: ^6.19.1
         version: 6.19.1(prisma@6.19.1(typescript@5.9.3))(typescript@5.9.3)
@@ -208,6 +211,9 @@ importers:
       tailwindcss-animate:
         specifier: ^1.0.7
         version: 1.0.7(tailwindcss@4.1.14)
+      tsx:
+        specifier: ^4.19.1
+        version: 4.20.6
       vaul:
         specifier: ^1.1.2
         version: 1.1.2(@types/react-dom@19.2.1(@types/react@19.2.1))(@types/react@19.2.1)(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
@@ -278,9 +284,6 @@ importers:
       tailwindcss:
         specifier: ^4.1.14
         version: 4.1.14
-      tsx:
-        specifier: ^4.19.1
-        version: 4.20.6
       tw-animate-css:
         specifier: ^1.4.0
         version: 1.4.0
@@ -1218,6 +1221,9 @@ packages:
 
   '@prisma/adapter-neon@6.19.1':
     resolution: {integrity: sha512-qDXGaKWYEgLTB65Mhq9Jq9Jb7guwNOjMXhVyMxv96QiuRPmfkbC/1S6TGkDxVBqveYI+DeKRfzErxqwHtBOXbw==}
+
+  '@prisma/adapter-pg@6.19.1':
+    resolution: {integrity: sha512-ty/DXF+DVU7AeawWKPMsmdWnzqovU3Pfex3rpG7HFnCQb7TKErAsh7SHMVeNCj9rl64cQgqjqD6OU5622XDQzA==}
 
   '@prisma/client@6.19.1':
     resolution: {integrity: sha512-4SXj4Oo6HyQkLUWT8Ke5R0PTAfVOKip5Roo+6+b2EDTkFg5be0FnBWiuRJc0BC0sRQIWGMLKW1XguhVfW/z3/A==}
@@ -5429,6 +5435,14 @@ snapshots:
       '@neondatabase/serverless': 1.2.2
       '@prisma/driver-adapter-utils': 6.19.1
       postgres-array: 3.0.4
+
+  '@prisma/adapter-pg@6.19.1':
+    dependencies:
+      '@prisma/driver-adapter-utils': 6.19.1
+      pg: 8.23.1
+      postgres-array: 3.0.4
+    transitivePeerDependencies:
+      - pg-native
 
   '@prisma/client@6.19.1(prisma@6.19.1(typescript@5.9.3))(typescript@5.9.3)':
     optionalDependencies:

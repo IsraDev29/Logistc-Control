@@ -1,17 +1,7 @@
-# Copy this file to .dev.vars for `pnpm cf:dev` and fill in your own values.
-DATABASE_URL="postgresql://USER:PASSWORD@HOST/neondb?sslmode=require"
-JWT_SECRET="replace-with-a-random-secret-of-at-least-32-characters"
-GOOGLE_CLIENT_ID="your-google-oauth-client-id"
-ADMIN_SIGNUP_CODE=""
-AUDITOR_SIGNUP_CODE=""
-GEMINI_API_KEY=""
-
-# Optional: map display settings
-MAPS_BROWSER_KEY=""
-MAPS_PROXY_URL=""
-
-# Optional integrations
-BREVO_API_KEY=""
-BREVO_SENDER_EMAIL=""
-INTEGRATION_API_URL=""
-INTEGRATION_API_KEY=""
+# El frontend de Cloudflare ya no ejecuta el API. Este archivo queda como referencia
+# de nombres públicos de compilación. No subas valores reales.
+VITE_API_BASE_URL=
+VITE_METABASE_URL=
+VITE_GOOGLE_CLIENT_ID=
+VITE_MAPS_BROWSER_KEY=
+VITE_MAPS_PROXY_URL=

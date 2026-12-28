@@ -1,64 +1,37 @@
-# Logistics Control
+# SIGOL · DIANA
 
-Sistema React, Express y tRPC para control operativo de logística. Prisma administra PostgreSQL/NeonDB y Dexie conserva la cola de captura offline en el navegador.
+Sistema de gestión operativa. El frontend Vite/React, el API Node/Express/tRPC y Metabase quedan separados para el despliegue.
 
-## Inicio local
+- Frontend: Cloudflare (Pages o static assets).
+- Backend: Railway.
+- Reportes: Metabase en Oracle Cloud. No se empaqueta dentro del frontend ni del API.
 
-1. Copia `.env.example` como `.env` y configura `DATABASE_URL`, `DIRECT_URL` y `JWT_SECRET`.
-2. Instala dependencias con `pnpm install`.
-3. Genera el cliente y sincroniza el esquema: `pnpm db:generate` y `pnpm db:push`.
-4. Inicia con `pnpm dev`.
+El inicio de sesión sigue usando **Nombre del colaborador**, **Código de trabajador** y el botón de Google.
 
-`JWT_SECRET` debe tener al menos 32 caracteres. `SESSION_TTL_HOURS` controla la duración de las sesiones (12 horas por defecto). La autenticación usa las cuentas locales guardadas en Prisma; no requiere OAuth de plataforma.
+## Inicio local separado
 
-## Cuentas de prueba
+1. Copia `.env.example` como `.env` y completa solo los valores locales. No subas `.env`.
+2. `pnpm install`
+3. `pnpm db:generate`
+4. Terminal 1, API: `pnpm dev:api` (puerto `PORT`, por defecto 3001)
+5. Terminal 2, frontend: `pnpm dev:web` (puerto `WEB_PORT`, por defecto 5173)
 
-Las cuentas visibles como accesos rápidos se pueden insertar de forma idempotente:
-
-```sh
-pnpm db:seed:test-users -- admin auditor employee
-```
-
-Elige una o más: `admin`, `auditor`, `employee`. Las filas existentes se conservan sin cambios.
-
-## IA y almacenamiento offline
-
-Configura `AI_PROVIDER` como `gemini`, `openai`, `anthropic` o `custom`, y agrega la clave correspondiente. Las claves permanecen en el backend.
-
-Dexie almacena la cola offline de asistencia y la caché por usuario. Al recuperar conexión, las capturas pendientes se envían al endpoint de sincronización.
+`JWT_SECRET` debe tener al menos 32 caracteres. `FRONTEND_ORIGIN` debe listar el origen del frontend. `VITE_API_BASE_URL` apunta al API; si queda vacío, Vite reenvía `/api` al backend local.
 
 ## Prisma
 
-- `pnpm db:generate`: genera el cliente desde `prisma/schema.prisma`.
-- `pnpm db:push`: sincroniza el esquema durante el desarrollo.
-- `pnpm db:migrate`: aplica migraciones versionadas.
+- `pnpm db:generate`
+- `pnpm db:push`
+- `pnpm db:migrate`
 
-No subas `.env` ni credenciales al repositorio.
+`DATABASE_URL` y `DIRECT_URL` viven solo en el backend. Metabase usa su propia conexión de solo lectura.
 
-## Despliegue en Cloudflare Workers
+## Reportes
 
-El frontend se publica como Static Assets y el API Express/tRPC corre en un Worker con `nodejs_compat`. Prisma utiliza el adaptador de Neon.
+La pantalla Reportes abre Metabase. Las consultas base, con los mismos encabezados y orden de columnas, están en `metabase/reportes-sigol.sql`.
 
-`keep_vars` conserva las variables de ejecución configuradas en el panel de Cloudflare al desplegar con Wrangler. Las variables declaradas en `wrangler.jsonc` siguen tomando los valores del archivo.
+## Despliegue
 
-Para Workers Builds, usa `pnpm build:static && pnpm db:generate` como comando de compilación y `pnpm exec wrangler deploy` como comando de despliegue. Las variables de compilación y las de ejecución del Worker se administran por separado.
+Esta rama prepara el split. No publica Cloudflare, Railway ni Oracle Cloud. Los nombres de variables y el orden de publicación están en la nota de despliegue del proyecto.
 
-La generación de Prisma y `pnpm cf:deploy` no aplican migraciones a Neon. Antes de publicar una versión que cambie el esquema, la base de producción debe estar actualizada con las migraciones correspondientes.
-
-1. Copia `.dev.vars.example` a `.dev.vars` y completa los valores locales. Para `cf:dev`, usa una base Neon de pruebas en `.dev.vars`; Wrangler también lee `.env` localmente. No subas `.dev.vars`.
-2. Valida el paquete y las rutas del Worker con `pnpm cf:check`.
-3. Prueba localmente con `pnpm cf:dev`.
-4. En Cloudflare, autentica Wrangler y guarda los secretos de producción:
-
-   ```sh
-   pnpm exec wrangler login
-   pnpm exec wrangler secret put DATABASE_URL
-   pnpm exec wrangler secret put JWT_SECRET
-   pnpm exec wrangler secret put GOOGLE_CLIENT_ID
-   pnpm exec wrangler secret put GEMINI_API_KEY
-   ```
-
-   `GEMINI_API_KEY` es opcional si no activarás Analista IA. Agrega `MAPS_BROWSER_KEY` como variable pública si necesitas mapas.
-5. Ejecuta `pnpm cf:deploy` cuando estés listo para publicar.
-
-El valor de `DATABASE_URL` debe ser la cadena de conexión de Neon. `DIRECT_URL` sigue utilizándose localmente por Prisma Migrate; no es necesario para las consultas del Worker. Las migraciones de producción se aplican por separado con `pnpm db:migrate` antes de publicar cambios de esquema. En la configuración OAuth de Google, agrega el dominio de Cloudflare como origen JavaScript autorizado.
+No subas secretos al repositorio.

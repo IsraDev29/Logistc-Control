@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { Prisma, PrismaClient, type CatalogCategory } from "../generated/prisma";
 import { PrismaNeonHTTP } from "@prisma/adapter-neon";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { ENV } from "./_core/env";
 import {
   calculateAttendance,
@@ -75,10 +76,11 @@ export async function getDb() {
   }
 
   try {
-    // Use Neon's stateless HTTP driver (fetch per query) so a single cached
-    // PrismaClient works on Cloudflare Workers without cross-request WebSocket
-    // I/O (Error 1101) or per-request client init CPU limits (Error 1102).
-    const adapter = new PrismaNeonHTTP(url, {});
+    // Railway runs Node, so PostgreSQL (Neon or another host) uses the pg adapter.
+    // Neon HTTP remains available when DATABASE_URL is a Neon host and PRISMA_DRIVER=neon.
+    const useNeonHttp = (process.env.PRISMA_DRIVER ?? "").trim().toLowerCase() === "neon"
+      || /neon\.tech/i.test(url);
+    const adapter = useNeonHttp ? new PrismaNeonHTTP(url, {}) : new PrismaPg({ connectionString: url });
     const instance = new PrismaClient({ adapter, log: ["error"] });
     _db = instance;
     return instance;
