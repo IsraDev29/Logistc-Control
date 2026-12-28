@@ -2,6 +2,62 @@
 @import "tw-animate-css";
 
 @font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Inter-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/Inter-Medium.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/Inter-SemiBold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/Inter-SemiBoldItalic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/Inter-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/Inter-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/Inter-BoldItalic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/Inter-BoldItalic.ttf") format("truetype");
+}
+@font-face {
   font-family: "Source Sans 3";
   font-style: normal;
   font-weight: 400;
@@ -178,6 +234,35 @@ input[type="radio"]:not(:disabled) {
 
 .sigol-patio {
   background: #ed0209;
+}
+
+.sigol-intro,
+.sigol-login {
+  font-family: "Inter", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+}
+
+.sigol-intro-canvas img,
+.sigol-login-canvas img {
+  max-width: none;
+}
+
+.sigol-login-header {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.08), transparent 42%),
+    linear-gradient(180deg, #d40108 0%, #ed0209 48%, #c40108 100%);
+}
+
+.sigol-login-card {
+  background: linear-gradient(180deg, #fff8f7 0%, #ffe9e7 100%);
+}
+
+.sigol-login-submit {
+  background: linear-gradient(180deg, #f0141c 0%, #c40108 100%);
+  box-shadow: 0 10px 20px rgba(138, 2, 8, 0.28);
+}
+
+.sigol-login-card input::placeholder {
+  color: #9a5a5e;
 }
 
 .sigol-glass-header {

@@ -27,6 +27,7 @@ import { calculateAttendance, formatMinutesToDuration } from "@shared/formulas";
 import {
   Activity,
   AlertTriangle,
+  ArrowRight,
   Boxes,
   Check,
   ChevronRight,
@@ -36,6 +37,8 @@ import {
   Clock3,
   CloudOff,
   Download,
+  Eye,
+  EyeOff,
   Gauge,
   LayoutDashboard,
   LogOut,
@@ -1296,6 +1299,7 @@ function LoginScreen({ onLoggedIn, onBack }: { onLoggedIn: (user: LoggedInUser) 
   const [googleCredential, setGoogleCredential] = useState("");
   const [googleScriptReady, setGoogleScriptReady] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [showCode, setShowCode] = useState(false);
   const googleClientId = window.__LOGISTICS_CONFIG__?.googleClientId ?? "";
   const googleActions = useRef({ signup, login: googleLoginMutation.mutateAsync, onLoggedIn });
   googleActions.current = { signup, login: googleLoginMutation.mutateAsync, onLoggedIn };
@@ -1374,121 +1378,184 @@ function LoginScreen({ onLoggedIn, onBack }: { onLoggedIn: (user: LoggedInUser) 
   };
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-x-hidden overflow-y-auto bg-[#ED0209] lg:flex-row">
-      <img src="/marca/fondo-vertical.jpg" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.18] lg:hidden" />
-      <img src="/marca/fondo-horizontal.jpg" alt="" className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover opacity-[0.18] lg:block" />
-      <div className="pointer-events-none absolute inset-0 bg-[#ED0209]/86" />
-      <aside className="relative z-10 flex min-h-[34dvh] flex-col justify-end overflow-hidden px-5 pb-6 pt-[max(1.25rem,env(safe-area-inset-top))] text-white lg:min-h-dvh lg:w-[54%] lg:justify-center lg:px-12 lg:py-12">
-        <div className="relative z-10 max-w-xl">
-          <img src="/marca/logo-diana.png" alt="DIANA" className="h-auto w-[min(58vw,220px)] lg:w-[280px]" />
-          <p className="mt-4 text-[28px] font-bold leading-none tracking-tight lg:text-[44px]">
+    <div className="sigol-login relative flex min-h-dvh items-stretch justify-center overflow-hidden bg-[#8A0208] lg:items-center lg:bg-[#5c0206] lg:px-6 lg:py-3">
+      <div className="sigol-login-canvas relative flex min-h-dvh w-full flex-col overflow-y-auto bg-[#C40108] text-white lg:h-[min(873px,calc(100dvh-1.5rem))] lg:min-h-0 lg:w-[390px] lg:rounded-[32px] lg:shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
+        <header className="sigol-login-header relative overflow-hidden px-5 pb-1 pt-[max(0.55rem,env(safe-area-inset-top))] text-center">
+          <svg
+            className="pointer-events-none absolute inset-x-0 top-[26px] z-0 h-[38px] w-full"
+            viewBox="0 0 390 38"
+            aria-hidden="true"
+          >
+            <path d="M-12 24 C 62 10, 128 8, 195 12 C 262 16, 328 10, 402 22" fill="none" stroke="#F0B429" strokeWidth="6" strokeLinecap="round" />
+            <path d="M-12 30 C 70 18, 140 16, 195 19 C 250 22, 320 16, 402 28" fill="none" stroke="#E39A08" strokeWidth="3.5" strokeLinecap="round" />
+          </svg>
+          <img src="/marca/figma/logo-login-clear.png" alt="DIANA" className="relative z-10 mx-auto h-auto w-[148px] drop-shadow-[0_8px_14px_rgba(90,0,4,0.28)]" />
+          <p className="relative z-10 mt-1 text-[24px] font-extrabold leading-none tracking-tight">
             SIGOL - <span className="text-[#FFCD0E]">DIANA</span>
           </p>
-          <p className="mt-2 text-[12px] font-bold tracking-[0.16em] text-white lg:text-[14px]">SISTEMA DE CONTROL LOGÍSTICO</p>
-          <p className="mt-4 hidden max-w-md text-[20px] font-semibold leading-snug text-white lg:block">
-            Juntos, hacemos que la operación llegue <span className="text-[#FFCD0E]">más lejos.</span>
+          <p className="relative z-10 mt-1 text-[10px] font-bold tracking-[0.18em] text-white">SISTEMA DE CONTROL LOGÍSTICO</p>
+          <p className="relative z-10 mx-auto mt-1.5 max-w-[16.5rem] text-[14px] font-semibold italic leading-snug text-white">
+            Juntos, hacemos
+            <br />
+            que la operación llegue <span className="text-[#FFCD0E]">más lejos.</span>
           </p>
-          <div className="mt-6 hidden gap-3 lg:flex">
-            {[
-              { icon: Truck, label: "Distribución" },
-              { icon: Boxes, label: "Bodega" },
-              { icon: PackageCheck, label: "Reportes" },
-            ].map((item) => (
-              <div key={item.label} className="flex min-w-[108px] flex-col items-center rounded-2xl border border-white/25 bg-white/10 px-3 py-3 backdrop-blur-md">
-                <item.icon className="h-6 w-6 text-white" />
-                <span className="mt-2 text-[12px] font-bold">{item.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </aside>
-      <div className="relative z-10 flex flex-1 items-start justify-center px-4 py-5 lg:items-center lg:px-10">
-      <div className="sigol-glass-sheet w-full max-w-md rounded-3xl p-6 sm:p-8">
-        <div className="flex flex-col items-center text-center">
-          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#ED0209] text-white shadow-[0_10px_24px_rgba(59,7,9,0.18)]">
-            <PackageCheck className="h-7 w-7" />
-          </div>
-          <h1 className="text-[28px] font-bold leading-none tracking-tight text-[#3B0709]">
-            Bienvenido a <span className="text-[#ED0209]">SIGOL</span>
-          </h1>
-          <p className="mt-2 text-[14px] font-semibold text-[#7A2A2E]">Inicia sesión con tu nombre y código</p>
+        </header>
+
+        <div className="relative shrink-0 overflow-hidden">
+          <img src="/marca/figma/login-almacen-completo.jpg" alt="" className="h-auto w-full object-cover object-top" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#C40108] to-transparent" />
         </div>
 
-        {!signup ? <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <h2 className="sr-only">
-            Inicia sesión con tu nombre y código
-          </h2>
-
-          <label className="block text-[12px] font-bold text-[#7A2A2E]">
-            Nombre del colaborador
-            <input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ej. Nombre Apellido"
-              autoComplete="username"
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFFFFF] px-3 text-[14px] font-semibold text-[#3B0709] outline-none focus:border-[#FFCD0E]"
-            />
-          </label>
-
-          <label className="block text-[12px] font-bold text-[#7A2A2E]">
-            Código de trabajador
-            <input
-              required
-              type="password"
-              value={employeeCode}
-              onChange={(e) => setEmployeeCode(e.target.value)}
-              placeholder="Ej. 123456"
-              autoComplete="current-password"
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFFFFF] px-3 text-[14px] font-semibold text-[#3B0709] outline-none focus:border-[#FFCD0E]"
-            />
-          </label>
-
-          {errorMsg && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
-              {errorMsg}
+        <div className="relative z-10 -mt-7 flex flex-1 flex-col px-4 pb-[max(0.55rem,env(safe-area-inset-bottom))]">
+          <div className="sigol-login-card rounded-[28px] px-5 pb-4 pt-3.5 text-[#3B0709] shadow-[0_16px_36px_rgba(59,7,9,0.22)]">
+            <div className="flex flex-col items-center text-center">
+              <img src="/marca/figma/cajas-marcador.png" alt="" className="h-11 w-auto" />
+              <h1 className="mt-1.5 text-[24px] font-extrabold leading-none tracking-tight text-[#2A0709]">
+                Bienvenido a <span className="text-[#ED0209]">SIGOL</span>
+              </h1>
+              <p className="mt-1 text-[13px] font-semibold text-[#7A2A2E]">Inicia sesión para continuar</p>
             </div>
-          )}
 
-          <Button
-            type="submit"
-            disabled={loginMutation.isPending}
-            className="h-11 w-full rounded-xl bg-[#FFCD0E] text-[14px] font-bold text-[#3B0709] hover:bg-[#F0BE00]"
-          >
-            {loginMutation.isPending ? "Verificando…" : "Ingresar"}
-          </Button>
-        </form> : <form onSubmit={handleSignup} className="mt-8 space-y-4">
-          <h1 className="text-[22px] font-bold text-[#3B0709]">Crear cuenta</h1>
-          {!googleCredential ? <>
-            {googleClientId ? <><div id="google-signup-button" className="flex justify-center"/><p className="text-center text-[11px] text-[#7A2A2E]">Autoriza tu cuenta de Google para continuar. No necesitas ingresar tu correo ni un código por email.</p></> : <p className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">Google OAuth no está configurado. Configura GOOGLE_CLIENT_ID para habilitar el registro.</p>}
-          </> : <>
-            <p className="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">Cuenta de Google autorizada. Completa los datos del colaborador para continuar.</p>
-            <label className="block text-xs font-bold text-[#7A2A2E]">Tipo de cuenta<select value={accountType} onChange={(e) => { setAccountType(e.target.value as typeof accountType); setEmployeeId(0); setEmployeeCode(""); setConfirmEmployeeCode(""); setInviteCode(""); setErrorMsg(null); }} className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 text-sm"><option value="user">Auxiliar</option><option value="auditor">Auditor</option><option value="admin">Administrador</option></select></label>
-            {accountType === "user" ? (
-              <>
-                <label className="block text-xs font-bold text-[#7A2A2E]">Sede y colaborador<select required value={employeeId || ""} onChange={(e) => setEmployeeId(Number(e.target.value))} className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 text-sm"><option value="">Selecciona tu perfil</option>{employeesQuery.data?.map((employee) => <option key={employee.id} value={employee.id}>{employee.center} · {employee.name}</option>)}</select></label>
-                <label className="block text-xs font-bold text-[#7A2A2E]">Código de empleado<input required value={employeeCode} onChange={(e) => setEmployeeCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3" /></label>
-              </>
+            {!signup ? (
+              <form onSubmit={handleSubmit} className="mt-3.5 space-y-2.5">
+                <label className="relative block">
+                  <span className="sr-only">Nombre del colaborador</span>
+                  <UserRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A5A5E]" />
+                  <input
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Nombre del colaborador"
+                    autoComplete="username"
+                    aria-label="Nombre del colaborador"
+                    className="h-11 w-full rounded-[14px] border border-[#F0C9CB] bg-white pl-10 pr-3 text-[14px] font-semibold text-[#3B0709] outline-none focus:border-[#ED0209]"
+                  />
+                </label>
+
+                <label className="relative block">
+                  <span className="sr-only">Código de trabajador</span>
+                  <input
+                    required
+                    type={showCode ? "text" : "password"}
+                    value={employeeCode}
+                    onChange={(e) => setEmployeeCode(e.target.value)}
+                    placeholder="Código de trabajador"
+                    autoComplete="current-password"
+                    aria-label="Código de trabajador"
+                    className="h-11 w-full rounded-[14px] border border-[#F0C9CB] bg-white px-3 pr-11 text-[14px] font-semibold text-[#3B0709] outline-none focus:border-[#ED0209]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCode((value) => !value)}
+                    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-[#9A5A5E]"
+                    aria-label={showCode ? "Ocultar código" : "Mostrar código"}
+                  >
+                    {showCode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </label>
+
+                {errorMsg && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+                    {errorMsg}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loginMutation.isPending}
+                  className="sigol-login-submit flex h-12 w-full items-center justify-center gap-2 rounded-[16px] text-[16px] font-bold text-white disabled:opacity-70"
+                >
+                  {loginMutation.isPending ? "Verificando…" : "Ingresar"}
+                  {!loginMutation.isPending && <ArrowRight className="h-5 w-5" />}
+                </button>
+              </form>
             ) : (
-              <>
-                <p className="rounded-lg bg-[#FFF4C2] p-3 text-xs text-[#8A0208]">Se registrará el código de empleado que ingreses para tu cuenta de {accountType === "admin" ? "Administrador" : "Auditor"}. Requiere la clave de invitación del rol.</p>
-                <label className="block text-xs font-bold text-[#7A2A2E]">Nombre completo (opcional)<input value={signupName} onChange={(e) => setSignupName(e.target.value)} placeholder="Se usará tu nombre de Google si lo dejas vacío" className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 text-sm" /></label>
-                <label className="block text-xs font-bold text-[#7A2A2E]">Ingresar código de empleado<input required value={employeeCode} onChange={(e) => setEmployeeCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 text-sm" /></label>
-                <label className="block text-xs font-bold text-[#7A2A2E]">Confirmar código de empleado<input required value={confirmEmployeeCode} onChange={(e) => setConfirmEmployeeCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 text-sm" /></label>
-                <label className="block text-xs font-bold text-[#7A2A2E]">Clave de invitación de {accountType === "admin" ? "Administrador" : "Auditor"}<input required type="password" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 text-sm" /></label>
-              </>
+              <form onSubmit={handleSignup} className="mt-4 space-y-3">
+                <h2 className="text-center text-[20px] font-bold text-[#3B0709]">Crear cuenta</h2>
+                {!googleCredential ? (
+                  <>
+                    {googleClientId ? (
+                      <>
+                        <div id="google-signup-button" className="flex justify-center" />
+                        <p className="text-center text-[11px] text-[#7A2A2E]">Autoriza tu cuenta de Google para continuar. No necesitas ingresar tu correo ni un código por email.</p>
+                      </>
+                    ) : (
+                      <p className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">Google OAuth no está configurado. Configura GOOGLE_CLIENT_ID para habilitar el registro.</p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <p className="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">Cuenta de Google autorizada. Completa los datos del colaborador para continuar.</p>
+                    <label className="block text-xs font-bold text-[#7A2A2E]">
+                      Tipo de cuenta
+                      <select value={accountType} onChange={(e) => { setAccountType(e.target.value as typeof accountType); setEmployeeId(0); setEmployeeCode(""); setConfirmEmployeeCode(""); setInviteCode(""); setErrorMsg(null); }} className="mt-1.5 h-11 w-full rounded-[14px] border border-[#F0C9CB] bg-white px-3 text-sm">
+                        <option value="user">Auxiliar</option>
+                        <option value="auditor">Auditor</option>
+                        <option value="admin">Administrador</option>
+                      </select>
+                    </label>
+                    {accountType === "user" ? (
+                      <>
+                        <label className="block text-xs font-bold text-[#7A2A2E]">
+                          Sede y colaborador
+                          <select required value={employeeId || ""} onChange={(e) => setEmployeeId(Number(e.target.value))} className="mt-1.5 h-11 w-full rounded-[14px] border border-[#F0C9CB] bg-white px-3 text-sm">
+                            <option value="">Selecciona tu perfil</option>
+                            {employeesQuery.data?.map((employee) => <option key={employee.id} value={employee.id}>{employee.center} · {employee.name}</option>)}
+                          </select>
+                        </label>
+                        <label className="block text-xs font-bold text-[#7A2A2E]">
+                          Código de trabajador
+                          <input required value={employeeCode} onChange={(e) => setEmployeeCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-[14px] border border-[#F0C9CB] bg-white px-3" />
+                        </label>
+                      </>
+                    ) : (
+                      <>
+                        <p className="rounded-lg bg-[#FFF4C2] p-3 text-xs text-[#8A0208]">Se registrará el código de empleado que ingreses para tu cuenta de {accountType === "admin" ? "Administrador" : "Auditor"}. Requiere la clave de invitación del rol.</p>
+                        <label className="block text-xs font-bold text-[#7A2A2E]">Nombre completo (opcional)<input value={signupName} onChange={(e) => setSignupName(e.target.value)} placeholder="Se usará tu nombre de Google si lo dejas vacío" className="mt-1.5 h-11 w-full rounded-[14px] border border-[#F0C9CB] bg-white px-3 text-sm" /></label>
+                        <label className="block text-xs font-bold text-[#7A2A2E]">Ingresar código de empleado<input required value={employeeCode} onChange={(e) => setEmployeeCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-[14px] border border-[#F0C9CB] bg-white px-3 text-sm" /></label>
+                        <label className="block text-xs font-bold text-[#7A2A2E]">Confirmar código de empleado<input required value={confirmEmployeeCode} onChange={(e) => setConfirmEmployeeCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-[14px] border border-[#F0C9CB] bg-white px-3 text-sm" /></label>
+                        <label className="block text-xs font-bold text-[#7A2A2E]">Clave de invitación de {accountType === "admin" ? "Administrador" : "Auditor"}<input required type="password" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-[14px] border border-[#F0C9CB] bg-white px-3 text-sm" /></label>
+                      </>
+                    )}
+                  </>
+                )}
+                {errorMsg && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{errorMsg}</div>}
+                {googleCredential && (
+                  <button type="submit" disabled={signupWithGoogle.isPending} className="sigol-login-submit flex h-12 w-full items-center justify-center rounded-[16px] text-[15px] font-bold text-white disabled:opacity-70">
+                    {signupWithGoogle.isPending ? "Creando cuenta…" : "Crear cuenta e ingresar"}
+                  </button>
+                )}
+              </form>
             )}
-          </>}
-          {errorMsg && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{errorMsg}</div>}
-          {googleCredential && <Button type="submit" disabled={signupWithGoogle.isPending} className="h-11 w-full rounded-xl bg-[#FFCD0E] text-[#3B0709] hover:bg-[#F0BE00]">{signupWithGoogle.isPending ? "Creando cuenta…" : "Crear cuenta e ingresar"}</Button>}
-        </form>}
 
-        {!signup && googleClientId && <div className="mt-4"><div id="google-login-button" className="flex justify-center"/><p className="mt-2 text-center text-[11px] text-[#7A2A2E]">Inicia sesión con Google usando el correo verificado de tu cuenta.</p></div>}
+            {!signup && googleClientId && (
+              <div className="mt-3">
+                <div id="google-login-button" className="flex justify-center" />
+                <p className="mt-2 text-center text-[11px] text-[#7A2A2E]">Inicia sesión con Google usando el correo verificado de tu cuenta.</p>
+              </div>
+            )}
 
-        <button type="button" onClick={() => { setSignup(!signup); setErrorMsg(null); setGoogleCredential(""); setEmployeeId(0); setEmployeeCode(""); setConfirmEmployeeCode(""); setSignupName(""); setInviteCode(""); }} className="mt-4 w-full text-center text-xs font-bold text-[#7A2A2E] hover:underline">{signup ? "Ya tengo cuenta · Iniciar sesión" : "Crear cuenta de colaborador"}</button>
-        <button type="button" onClick={onBack} className="mt-3 w-full text-center text-xs font-bold text-[#7A2A2E] hover:underline">Volver al inicio</button>
+            <p className="mt-2.5 text-center text-[15px] font-extrabold tracking-wide text-[#ED0209]">DIANA</p>
+            <button type="button" onClick={() => { setSignup(!signup); setErrorMsg(null); setGoogleCredential(""); setEmployeeId(0); setEmployeeCode(""); setConfirmEmployeeCode(""); setSignupName(""); setInviteCode(""); }} className="mt-1.5 w-full text-center text-xs font-bold text-[#7A2A2E] hover:underline">
+              {signup ? "Ya tengo cuenta · Iniciar sesión" : "Crear cuenta de colaborador"}
+            </button>
+            <button type="button" onClick={onBack} className="mt-1.5 w-full text-center text-xs font-bold text-[#7A2A2E] hover:underline">Volver al inicio</button>
+          </div>
 
-      </div>
+          <footer className="relative mt-2.5 px-4 pb-1 text-center text-[12px] font-medium leading-snug text-white/90">
+            <p>Logística más eficiente,</p>
+            <p>para un mejor mañana.</p>
+            <p className="mt-1 text-[11px] font-semibold tracking-wide">SIGOL - DIANA | DIANA S.A.</p>
+          </footer>
+        </div>
+        <svg
+          className="pointer-events-none absolute bottom-0 right-0 z-20 h-[86px] w-[148px]"
+          viewBox="0 0 148 86"
+          aria-hidden="true"
+        >
+          <path d="M18 30 C 52 18, 96 12, 148 8 L 148 40 C 102 38, 62 46, 22 58 Z" fill="#E0A012" />
+          <path d="M0 86 C 38 60, 82 50, 148 46 L 148 86 Z" fill="#F0B429" />
+        </svg>
       </div>
     </div>
   );
@@ -1502,17 +1569,27 @@ export default function Home() {
   const [syncing, setSyncing] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<{ prompt: () => Promise<void> } | null>(null);
   const [showLogin, setShowLogin] = useState(false);
+  const openLogin = useCallback(() => setShowLogin(true), []);
 
   const utils = trpc.useUtils();
   const syncBatchMutation = trpc.attendance.syncBatch.useMutation();
 
   const reloadQueue = useCallback(async () => {
     if (!user?.openId) {
-      setQueueItems([]);
+      setQueueItems((current) => (current.length === 0 ? current : []));
       return;
     }
     const items = await listOfflineQueue(user.openId);
-    setQueueItems(items.filter((i) => i.status !== "synced"));
+    const next = items.filter((i) => i.status !== "synced");
+    setQueueItems((current) => {
+      if (
+        current.length === next.length &&
+        current.every((item, index) => item.clientSyncId === next[index]?.clientSyncId && item.status === next[index]?.status)
+      ) {
+        return current;
+      }
+      return next;
+    });
   }, [user?.openId]);
 
   const syncNow = useCallback(async () => {
@@ -1546,11 +1623,16 @@ export default function Home() {
     }
   }, [syncing, syncBatchMutation, utils, reloadQueue, user?.openId]);
 
+  const reloadQueueRef = useRef(reloadQueue);
+  const syncNowRef = useRef(syncNow);
+  reloadQueueRef.current = reloadQueue;
+  syncNowRef.current = syncNow;
+
   useEffect(() => {
-    reloadQueue();
+    void reloadQueueRef.current();
     const handleOnline = () => {
       setOnline(true);
-      syncNow();
+      void syncNowRef.current();
     };
     const handleOffline = () => setOnline(false);
     const handleInstallPrompt = (e: Event) => {
@@ -1566,7 +1648,7 @@ export default function Home() {
       window.removeEventListener("offline", handleOffline);
       window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
     };
-  }, [reloadQueue, syncNow]);
+  }, [user?.openId]);
 
   const isStaff = user?.role === "admin" || user?.role === "auditor";
 
@@ -1627,7 +1709,7 @@ export default function Home() {
   }
 
   if (!user || !page) {
-    if (!showLogin) return <WelcomeLanding onEnter={() => setShowLogin(true)} />;
+    if (!showLogin) return <WelcomeLanding onEnter={openLogin} />;
     return <LoginScreen onBack={() => setShowLogin(false)} onLoggedIn={(loggedInUser) => { void setUser(loggedInUser); }} />;
   }
 
