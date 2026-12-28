@@ -1,3 +1,5 @@
+import { resolveGoogleClientId } from "./googleClientId";
+
 export const ENV = {
   get appId() { return "logistics-control"; },
   get jwtSecret() { return process.env.JWT_SECRET ?? ""; },
@@ -14,7 +16,7 @@ export const ENV = {
   get brevoApiKey() { return process.env.BREVO_API_KEY ?? ""; },
   get brevoSenderEmail() { return process.env.BREVO_SENDER_EMAIL ?? ""; },
   get brevoSenderName() { return process.env.BREVO_SENDER_NAME || "Logistics Control"; },
-  get googleClientId() { return process.env.GOOGLE_CLIENT_ID ?? ""; },
+  get googleClientId() { return resolveGoogleClientId(); },
   get adminSignupCode() { return process.env.ADMIN_SIGNUP_CODE ?? ""; },
   get auditorSignupCode() { return process.env.AUDITOR_SIGNUP_CODE ?? ""; },
 

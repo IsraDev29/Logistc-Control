@@ -3,7 +3,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import fs from "node:fs";
 import path from "node:path";
-import { defineConfig, type Plugin, type ViteDevServer } from "vite";
+import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from "vite";
 import { publicAppScript } from "./server/_core/publicConfig";
 
 // =============================================================================
@@ -152,6 +152,11 @@ function vitePluginManusDebugCollector(): Plugin {
 // Static development and static publishing use the same public-value whitelist
 // as Express. Runtime-only secrets never enter the browser bundle. Express keeps
 // serving this path dynamically when the application server is selected.
+function vitePublicEnv(mode = process.env.NODE_ENV || "development") {
+  const fileEnv = loadEnv(mode, PROJECT_ROOT, "");
+  return { ...fileEnv, ...process.env };
+}
+
 function vitePluginPublicPlatformConfig(): Plugin {
   return {
     name: "manus-public-platform-config",
@@ -159,11 +164,11 @@ function vitePluginPublicPlatformConfig(): Plugin {
       server.middlewares.use("/api/platform/config.js", (_req, res) => {
         res.setHeader("Content-Type", "application/javascript");
         res.setHeader("Cache-Control", "no-store");
-        res.end(publicAppScript());
+        res.end(publicAppScript(vitePublicEnv(server.config.mode)));
       });
     },
     generateBundle() {
-      this.emitFile({ type: "asset", fileName: "api/platform/config.js", source: publicAppScript() });
+      this.emitFile({ type: "asset", fileName: "api/platform/config.js", source: publicAppScript(vitePublicEnv()) });
     },
   };
 }
