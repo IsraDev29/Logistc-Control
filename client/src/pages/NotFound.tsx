@@ -32,7 +32,7 @@ export default function NotFound() {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
-      <Card className="w-full max-w-lg mx-4 shadow-lg border-0 bg-[#F7F4EE]/80 backdrop-blur-sm">
+      <Card className="w-full max-w-lg mx-4 shadow-lg border-0 bg-[#FFFFFF]/80 backdrop-blur-sm">
         <CardContent className="pt-8 pb-8 text-center">
           <div className="flex justify-center mb-6">
             <div className="relative">
@@ -43,11 +43,11 @@ export default function NotFound() {
 
           <h1 className="text-4xl font-bold text-slate-900 mb-2">404</h1>
 
-          <h2 className="text-xl font-semibold text-[#1B242C] mb-4">
+          <h2 className="text-xl font-semibold text-[#3B0709] mb-4">
             Page Not Found
           </h2>
 
-          <p className="text-[#3E4A54] mb-8 leading-relaxed">
+          <p className="text-[#7A2A2E] mb-8 leading-relaxed">
             Sorry, the page you are looking for doesn't exist.
             <br />
             It may have been moved or deleted.

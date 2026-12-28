@@ -85,9 +85,9 @@ function fmtPct(n: number | null | undefined) {
 const CENTER_META: Record<string, { label: string; pill: string; badge: string; dot: string }> = {
   MANAGUA: {
     label: "Managua",
-    pill: "border-[#1B242C] bg-[#F7F4EE] text-[#1B242C]",
-    badge: "border-[#D5D0C6] bg-[#F7F4EE] text-[#1B242C]",
-    dot: "bg-[#1B242C]",
+    pill: "border-[#3B0709] bg-[#FFFFFF] text-[#3B0709]",
+    badge: "border-[#F0C9CB] bg-[#FFFFFF] text-[#3B0709]",
+    dot: "bg-[#3B0709]",
   },
   ESTELI: {
     label: "Estelí",
@@ -97,9 +97,9 @@ const CENTER_META: Record<string, { label: string; pill: string; badge: string; 
   },
   ALMACEN: {
     label: "Almacén",
-    pill: "border-[#3E4A54] bg-[#EFEBE3] text-[#1B242C]",
-    badge: "border-[#D5D0C6] bg-[#EFEBE3] text-[#1B242C]",
-    dot: "bg-[#3E4A54]",
+    pill: "border-[#7A2A2E] bg-[#FFF1F1] text-[#3B0709]",
+    badge: "border-[#F0C9CB] bg-[#FFF1F1] text-[#3B0709]",
+    dot: "bg-[#7A2A2E]",
   },
 };
 
@@ -113,7 +113,7 @@ function CenterBadge({ center }: { center?: string | null }) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-        meta?.badge ?? "border-[#D5D0C6] bg-[#EFEBE3] text-[#3E4A54]"
+        meta?.badge ?? "border-[#F0C9CB] bg-[#FFF1F1] text-[#7A2A2E]"
       }`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${meta?.dot ?? "bg-slate-400"}`} />
@@ -127,9 +127,9 @@ function StatusPill({ status }: { status: string }) {
     COMPLETO: "border-[#1F7A4D]/30 bg-[#E7F3EC] text-[#1F7A4D]",
     Completo: "border-[#1F7A4D]/30 bg-[#E7F3EC] text-[#1F7A4D]",
     AUSENTE: "border-[#B42318]/30 bg-[#F8E8E6] text-[#B42318]",
-    EN_CURSO: "border-[#D5D0C6] bg-[#F7F4EE] text-[#3E4A54]",
-    REVISION: "border-[#D9920B] bg-[#F8EBD2] text-[#8A5A00]",
-    pending: "border-[#D9920B] bg-[#F8EBD2] text-[#8A5A00]",
+    EN_CURSO: "border-[#F0C9CB] bg-[#FFFFFF] text-[#7A2A2E]",
+    REVISION: "border-[#FFCD0E] bg-[#FFF4C2] text-[#8A0208]",
+    pending: "border-[#FFCD0E] bg-[#FFF4C2] text-[#8A0208]",
     synced: "border-[#1F7A4D]/30 bg-[#E7F3EC] text-[#1F7A4D]",
     conflict: "border-[#B42318]/30 bg-[#F8E8E6] text-[#B42318]",
   };
@@ -145,7 +145,7 @@ function StatusPill({ status }: { status: string }) {
   return (
     <span
       className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
-        styles[status] || "border-[#D5D0C6] bg-[#EFEBE3] text-[#3E4A54]"
+        styles[status] || "border-[#F0C9CB] bg-[#FFF1F1] text-[#7A2A2E]"
       }`}
     >
       {labels[status] || status}
@@ -167,12 +167,12 @@ function MetricCard({
   tone?: "navy" | "amber" | "sky" | "green";
 }) {
   return (
-    <div className="flex min-w-0 items-start gap-3 rounded-xl border border-[#D5D0C6] bg-[#F7F4EE] px-4 py-3">
-      <Icon className="mt-1 h-4 w-4 shrink-0 text-[#3E4A54]" />
+    <div className="flex min-w-0 items-start gap-3 rounded-xl border border-[#F0C9CB] bg-[#FFFFFF] px-4 py-3">
+      <Icon className="mt-1 h-4 w-4 shrink-0 text-[#7A2A2E]" />
       <div className="min-w-0">
-        <p className="text-[12px] font-bold text-[#3E4A54]">{label}</p>
-        <p className="mt-1 text-[28px] font-bold leading-none tracking-tight text-[#1B242C]">{value}</p>
-        <p className="mt-1 text-[12px] text-[#3E4A54]">{note}</p>
+        <p className="text-[12px] font-bold text-[#7A2A2E]">{label}</p>
+        <p className="mt-1 text-[28px] font-bold leading-none tracking-tight text-[#3B0709]">{value}</p>
+        <p className="mt-1 text-[12px] text-[#7A2A2E]">{note}</p>
       </div>
     </div>
   );
@@ -200,14 +200,14 @@ function Header({
     <header className="sigol-glass-header sticky top-0 z-30">
       <div className="mx-auto flex min-h-[72px] max-w-[1120px] items-center justify-between gap-3 px-4 sm:px-6">
         <div className="min-w-0">
-          <p className="text-[13px] font-bold tracking-tight text-[#1B242C]">SIGOL · DIANA</p>
-          <h1 className="truncate text-[22px] font-bold leading-tight tracking-tight text-[#1B242C]">{title}</h1>
+          <p className="text-[13px] font-bold tracking-tight text-white">SIGOL · DIANA</p>
+          <h1 className="truncate text-[22px] font-bold leading-tight tracking-tight text-white">{title}</h1>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
           {canInstallPwa && (
             <button
               onClick={onInstallPwa}
-              className="hidden min-h-11 items-center gap-1.5 rounded-full border border-[#D5D0C6] bg-[#F7F4EE] px-3 text-[12px] font-bold text-[#1B242C] sm:flex"
+              className="hidden min-h-11 items-center gap-1.5 rounded-full border border-[#F0C9CB] bg-[#FFFFFF] px-3 text-[12px] font-bold text-[#3B0709] sm:flex"
             >
               <Download className="h-3.5 w-3.5" />
               Instalar
@@ -217,7 +217,7 @@ function Header({
             className={`flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[12px] font-semibold ${
               online
                 ? "border-[#1F7A4D]/30 bg-[#E7F3EC] text-[#1F7A4D]"
-                : "border-[#D9920B] bg-[#F8EBD2] text-[#8A5A00]"
+                : "border-[#FFCD0E] bg-[#FFF4C2] text-[#8A0208]"
             }`}
           >
             {online ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
@@ -227,7 +227,7 @@ function Header({
             <button
               onClick={onSyncNow}
               disabled={!online || syncing}
-              className="flex min-h-11 items-center gap-1.5 rounded-full border border-[#D9920B] bg-[#F8EBD2] px-3 text-[12px] font-bold text-[#8A5A00] disabled:opacity-60"
+              className="flex min-h-11 items-center gap-1.5 rounded-full border border-[#FFCD0E] bg-[#FFF4C2] px-3 text-[12px] font-bold text-[#8A0208] disabled:opacity-60"
               title="Sincronizar cola local"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
@@ -235,18 +235,18 @@ function Header({
             </button>
           )}
           <div className="flex items-center gap-2">
-            <Avatar className="h-9 w-9 border border-[#D5D0C6]">
-              <AvatarFallback className="bg-[#1B242C] text-xs font-bold text-[#F7F4EE]">
+            <Avatar className="h-9 w-9 border border-[#F0C9CB]">
+              <AvatarFallback className="bg-[#3B0709] text-xs font-bold text-[#FFFFFF]">
                 {initials(user?.name)}
               </AvatarFallback>
             </Avatar>
             <div className="hidden leading-tight lg:block">
-              <p className="text-[14px] font-bold text-[#1B242C]">{user?.name}</p>
-              <p className="text-[12px] text-[#3E4A54]">{roleLabel(user?.role)}{user?.center ? ` · ${centerLabel(user.center)}` : ""}</p>
+              <p className="text-[14px] font-bold text-white">{user?.name}</p>
+              <p className="text-[12px] text-white/80">{roleLabel(user?.role)}{user?.center ? ` · ${centerLabel(user.center)}` : ""}</p>
             </div>
             <button
               onClick={() => logout()}
-              className="ml-1 min-h-11 min-w-11 rounded-lg p-2 text-[#3E4A54] hover:bg-[#EFEBE3] hover:text-[#1B242C]"
+              className="ml-1 min-h-11 min-w-11 rounded-lg p-2 text-white hover:bg-white/10"
               title="Cerrar sesión"
             >
               <LogOut className="h-4 w-4" />
@@ -328,7 +328,7 @@ function Taskbar({ role, jobTitle }: { role?: string; jobTitle?: string | null }
 
   const itemClass = (active: boolean) =>
     `sigol-motion flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-center text-[11px] font-semibold leading-tight transition-colors duration-150 lg:text-[12px] ${
-      active ? "bg-[#D9920B] text-[#1B242C]" : "text-[#F7F4EE] hover:bg-white/10"
+      active ? "bg-[#FFCD0E] text-[#3B0709]" : "text-[#FFFFFF] hover:bg-white/10"
     }`;
 
   return (
@@ -348,7 +348,7 @@ function Taskbar({ role, jobTitle }: { role?: string; jobTitle?: string | null }
                 href={item.href}
                 role="menuitem"
                 className={`flex min-h-11 items-center gap-2 rounded-xl px-3 text-[14px] font-semibold ${
-                  active ? "bg-[#D9920B] text-[#1B242C]" : "text-[#1B242C] hover:bg-[#EFEBE3]"
+                  active ? "bg-[#FFCD0E] text-[#3B0709]" : "text-[#3B0709] hover:bg-[#FFF1F1]"
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -429,9 +429,9 @@ function DashboardView({
     const shiftLabel = formattedShift.charAt(0).toUpperCase() + formattedShift.slice(1);
     return (
       <div className="space-y-5">
-        <section className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 sm:p-5">
-          <h2 className="text-[22px] font-bold tracking-tight text-[#1B242C]">{user.name}</h2>
-          <p className="mt-1 text-[14px] text-[#3E4A54]">{shiftLabel} · {centerLabel(user.center)} · tus registros, horas extra y viáticos de {currentMonthKey}.</p>
+        <section className="rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4 sm:p-5">
+          <h2 className="text-[22px] font-bold tracking-tight text-[#3B0709]">{user.name}</h2>
+          <p className="mt-1 text-[14px] text-[#7A2A2E]">{shiftLabel} · {centerLabel(user.center)} · tus registros, horas extra y viáticos de {currentMonthKey}.</p>
         </section>
         <section className="grid gap-3 sm:grid-cols-3">
           <MetricCard label="Registros" value={String(currentMonth?.records ?? 0)} note={`Mes ${currentMonthKey}`} icon={ClipboardCheck} />
@@ -439,7 +439,7 @@ function DashboardView({
           <MetricCard label="Viáticos" value={fmtMoney(currentMonth?.allowanceTotal ?? 0)} note={`${currentMonth?.breakfastCount ?? 0} desayunos · ${currentMonth?.dinnerCount ?? 0} cenas`} icon={CircleDollarSign} />
         </section>
         <MonthlyAttendanceArchive user={user} online={online} />
-        {/reparto/i.test(user.jobTitle ?? "") && <Link href="/mi-plan" className="flex min-h-11 items-center justify-between gap-4 rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4"><div className="flex items-center gap-3"><ClipboardList className="h-5 w-5 text-[#1B242C]"/><div><h3 className="text-[16px] font-bold text-[#1B242C]">Plan diario</h3><p className="mt-1 text-[13px] text-[#3E4A54]">Rutas publicadas para {user.center === "ESTELI" ? "Estelí" : user.center === "MANAGUA" ? "Managua" : "tu sede"}.</p></div></div><ChevronRight className="h-5 w-5 shrink-0 text-[#3E4A54]"/></Link>}
+        {/reparto/i.test(user.jobTitle ?? "") && <Link href="/mi-plan" className="flex min-h-11 items-center justify-between gap-4 rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4"><div className="flex items-center gap-3"><ClipboardList className="h-5 w-5 text-[#3B0709]"/><div><h3 className="text-[16px] font-bold text-[#3B0709]">Plan diario</h3><p className="mt-1 text-[13px] text-[#7A2A2E]">Rutas publicadas para {user.center === "ESTELI" ? "Estelí" : user.center === "MANAGUA" ? "Managua" : "tu sede"}.</p></div></div><ChevronRight className="h-5 w-5 shrink-0 text-[#7A2A2E]"/></Link>}
       </div>
     );
   }
@@ -454,10 +454,10 @@ function DashboardView({
 
   return (
     <div className="space-y-5">
-      <section className="flex flex-col gap-3 rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 sm:flex-row sm:items-center sm:justify-between">
+      <section className="flex flex-col gap-3 rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-[16px] font-bold text-[#1B242C]">{shiftLabel}</h2>
-          <p className="mt-1 text-[13px] text-[#3E4A54]">
+          <h2 className="text-[16px] font-bold text-[#3B0709]">{shiftLabel}</h2>
+          <p className="mt-1 text-[13px] text-[#7A2A2E]">
             Managua
             {pendingCount > 0 ? ` · ${pendingCount} pendiente${pendingCount > 1 ? "s" : ""} de sync` : " · sync al día"}
             {missingExits > 0 ? ` · ${missingExits} salida${missingExits > 1 ? "s" : ""} faltante${missingExits > 1 ? "s" : ""}` : ""}
@@ -465,7 +465,7 @@ function DashboardView({
             {provisions > 0 ? ` · ${provisions} viaje${provisions > 1 ? "s" : ""} en provisión` : ""}
           </p>
         </div>
-        <Link href="/asistencia" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#D9920B] px-4 text-[13px] font-bold text-[#1B242C]">
+        <Link href="/asistencia" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#FFCD0E] px-4 text-[13px] font-bold text-[#3B0709]">
           Capturar asistencia <ChevronRight className="h-4 w-4" />
         </Link>
       </section>
@@ -502,33 +502,33 @@ function DashboardView({
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <article className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4">
+        <article className="rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-[16px] font-bold text-[#1B242C]">Asistencia incompleta</h3>
-            <Link href="/asistencia" className="text-[12px] font-bold text-[#1B242C] underline">Abrir tabla</Link>
+            <h3 className="text-[16px] font-bold text-[#3B0709]">Asistencia incompleta</h3>
+            <Link href="/asistencia" className="text-[12px] font-bold text-[#3B0709] underline">Abrir tabla</Link>
           </div>
-          {todayAttendance.isLoading ? <p className="mt-3 text-[14px] text-[#3E4A54]">Cargando asistencia de hoy…</p> : openAttendance.length === 0 ? <p className="mt-3 text-[14px] text-[#3E4A54]">Hoy no hay salidas faltantes ni registros en revisión.</p> : (
-            <ul className="mt-3 divide-y divide-[#D5D0C6]">
+          {todayAttendance.isLoading ? <p className="mt-3 text-[14px] text-[#7A2A2E]">Cargando asistencia de hoy…</p> : openAttendance.length === 0 ? <p className="mt-3 text-[14px] text-[#7A2A2E]">Hoy no hay salidas faltantes ni registros en revisión.</p> : (
+            <ul className="mt-3 divide-y divide-[#F0C9CB]">
               {openAttendance.slice(0, 8).map((row) => (
                 <li key={row.id} className="flex items-center justify-between gap-3 py-2 text-[13px]">
-                  <span className="min-w-0"><span className="font-bold text-[#1B242C]">{row.employeeName}</span> <span className="text-[#3E4A54]">{row.employeeCode}</span></span>
+                  <span className="min-w-0"><span className="font-bold text-[#3B0709]">{row.employeeName}</span> <span className="text-[#7A2A2E]">{row.employeeCode}</span></span>
                   <StatusPill status={row.status} />
                 </li>
               ))}
             </ul>
           )}
         </article>
-        <article className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4">
+        <article className="rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-[16px] font-bold text-[#1B242C]">Rutas del día</h3>
-            <Link href="/efectividad" className="text-[12px] font-bold text-[#1B242C] underline">Abrir efectividad</Link>
+            <h3 className="text-[16px] font-bold text-[#3B0709]">Rutas del día</h3>
+            <Link href="/efectividad" className="text-[12px] font-bold text-[#3B0709] underline">Abrir efectividad</Link>
           </div>
-          {todayRoutes.isLoading ? <p className="mt-3 text-[14px] text-[#3E4A54]">Cargando rutas de hoy…</p> : routes.length === 0 ? <p className="mt-3 text-[14px] text-[#3E4A54]">No hay rutas registradas para hoy.</p> : (
-            <ul className="mt-3 divide-y divide-[#D5D0C6]">
+          {todayRoutes.isLoading ? <p className="mt-3 text-[14px] text-[#7A2A2E]">Cargando rutas de hoy…</p> : routes.length === 0 ? <p className="mt-3 text-[14px] text-[#7A2A2E]">No hay rutas registradas para hoy.</p> : (
+            <ul className="mt-3 divide-y divide-[#F0C9CB]">
               {routes.slice(0, 8).map((route) => (
                 <li key={route.id} className="flex items-center justify-between gap-3 py-2 text-[13px]">
-                  <span className="min-w-0 font-bold text-[#1B242C]">{route.destination}</span>
-                  <span className="shrink-0 text-[#3E4A54]">{route.cd} · {route.channel}</span>
+                  <span className="min-w-0 font-bold text-[#3B0709]">{route.destination}</span>
+                  <span className="shrink-0 text-[#7A2A2E]">{route.cd} · {route.channel}</span>
                 </li>
               ))}
             </ul>
@@ -538,36 +538,36 @@ function DashboardView({
 
       <section className="space-y-4">
         <div>
-          <h3 className="text-[16px] font-bold text-[#1B242C]">Últimos 12 meses</h3>
-          <p className="text-[13px] text-[#3E4A54]">Los indicadores de arriba reúnen el historial. Los gráficos llegan hasta hoy en Managua.</p>
+          <h3 className="text-[16px] font-bold text-white">Últimos 12 meses</h3>
+          <p className="text-[13px] text-white">Los indicadores de arriba reúnen el historial. Los gráficos llegan hasta hoy en Managua.</p>
         </div>
-        {trendsQuery.isLoading && online ? <p className="text-sm text-[#3E4A54]">Cargando tendencias…</p> :
+        {trendsQuery.isLoading && online ? <p className="text-sm text-white">Cargando tendencias…</p> :
           trendsQuery.error ? <p className="text-sm text-rose-700">No se pudieron cargar las tendencias. Intenta actualizar la página.</p> :
-          !trendsQuery.data ? <p className="text-sm text-[#3E4A54]">Conéctate para consultar las tendencias actualizadas.</p> :
+          !trendsQuery.data ? <p className="text-sm text-white">Conéctate para consultar las tendencias actualizadas.</p> :
           <div className="grid gap-5 lg:grid-cols-2">
             <OperationalChart title="Rutas registradas y entregas completas" subtitle="Entrega · cantidad"
               rows={trendsQuery.data.months.map((m) => ({ ...m, label: m.month.slice(5) + "/" + m.month.slice(2, 4) }))}
-              series={[{ key: "routes", label: "Rutas", color: "#1B242C" }, { key: "complete", label: "Entregas completas", color: "#1F7A4D" }]} />
+              series={[{ key: "routes", label: "Rutas", color: "#3B0709" }, { key: "complete", label: "Entregas completas", color: "#1F7A4D" }]} />
             <OperationalChart title="Preventa y devoluciones" subtitle="Entrega · C$"
               rows={trendsQuery.data.months.map((m) => ({ ...m, label: m.month.slice(5) + "/" + m.month.slice(2, 4) }))}
-              series={[{ key: "presale", label: "Preventa", color: "#3E4A54" }, { key: "returns", label: "Devoluciones", color: "#B42318" }]} />
+              series={[{ key: "presale", label: "Preventa", color: "#7A2A2E" }, { key: "returns", label: "Devoluciones", color: "#B42318" }]} />
             <OperationalChart title="Asistencias registradas" subtitle="Personal · registros"
               rows={trendsQuery.data.months.map((m) => ({ ...m, label: m.month.slice(5) + "/" + m.month.slice(2, 4) }))}
-              series={[{ key: "attendance", label: "Asistencias", color: "#1B242C" }]} />
+              series={[{ key: "attendance", label: "Asistencias", color: "#3B0709" }]} />
             <OperationalChart title="Ahorro Hino-Flete" subtitle="Transporte · C$"
               rows={trendsQuery.data.months.map((m) => ({ ...m, label: m.month.slice(5) + "/" + m.month.slice(2, 4) }))}
               series={[{ key: "savings", label: "Ahorro", color: "#1F7A4D" }]} />
             <OperationalChart title="Horas extra" subtitle="Personal · horas"
               rows={trendsQuery.data.months.map((m) => ({ label: m.month.slice(5) + "/" + m.month.slice(2, 4), hours: m.overtime / 60 }))}
-              series={[{ key: "hours", label: "Horas extra", color: "#1B242C" }]} />
+              series={[{ key: "hours", label: "Horas extra", color: "#3B0709" }]} />
             <OperationalChart title="Rutas por canal" subtitle="Entrega · cantidad"
               rows={trendsQuery.data.channels.map((c) => ({ label: c.name, count: c.count }))}
-              series={[{ key: "count", label: "Rutas", color: "#3E4A54" }]} />
+              series={[{ key: "count", label: "Rutas", color: "#7A2A2E" }]} />
           </div>}
       </section>
-      <section className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4">
-        <h3 className="text-[16px] font-bold text-[#1B242C]">Costos del día</h3>
-        <div className="mt-3 grid gap-2 text-[13px] text-[#3E4A54] sm:grid-cols-2">
+      <section className="rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4">
+        <h3 className="text-[16px] font-bold text-[#3B0709]">Costos del día</h3>
+        <div className="mt-3 grid gap-2 text-[13px] text-[#7A2A2E] sm:grid-cols-2">
           <p>PostgreSQL / NeonDB · <strong>{data?.dbOnline ? "Conectada" : "Modo local"}</strong></p>
           <p>Analista IA · <strong>{data?.aiConfigured ? "Configurada" : "Pendiente"}</strong></p>
           <p>Costo / KM · <strong>{fmtMoney(data?.delivery.costPerKm)}</strong></p>
@@ -582,12 +582,12 @@ function DashboardView({
 function MonthlyAttendanceArchive({ user, online }: { user: { role?: string }; online: boolean }) {
   const historyQuery = trpc.attendance.monthlyHistory.useQuery(undefined, { enabled: online && user.role === "user" });
   const history = historyQuery.data ?? [];
-  return <section className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-5 shadow-sm">
+  return <section className="rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-5 shadow-sm">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h3 className="font-bold text-[#1B242C]">Historial mensual de asistencia</h3><p className="mt-1 text-xs text-[#3E4A54]">Cada mes queda disponible aquí como resumen; el detalle diario se consulta por mes.</p></div>
-      <Link href="/asistencia" className="inline-flex min-h-11 items-center rounded-xl bg-[#D9920B] px-4 text-[13px] font-bold text-[#1B242C]">Ver asistencia del mes</Link>
+      <div><h3 className="font-bold text-[#3B0709]">Historial mensual de asistencia</h3><p className="mt-1 text-xs text-[#7A2A2E]">Cada mes queda disponible aquí como resumen; el detalle diario se consulta por mes.</p></div>
+      <Link href="/asistencia" className="inline-flex min-h-11 items-center rounded-xl bg-[#FFCD0E] px-4 text-[13px] font-bold text-[#3B0709]">Ver asistencia del mes</Link>
     </div>
-    {history.length ? <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{history.map((item) => <article key={item.month} className="rounded-xl border border-[#D5D0C6] bg-[#EFEBE3] p-4"><p className="font-bold capitalize text-[#1B242C]">{new Date(`${item.month}-01T12:00:00`).toLocaleDateString("es-NI", { month: "long", year: "numeric", timeZone: "America/Managua" })}</p><div className="mt-2 grid grid-cols-2 gap-2 text-xs text-[#3E4A54]"><p>Asistencias <b className="text-[#1B242C]">{item.records}</b></p><p>Horas extra <b className="text-[#1B242C]">{formatMinutesToDuration(item.overtimeMinutes)}</b></p><p>Desayunos <b className="text-[#1B242C]">{item.breakfastCount}</b></p><p>Cenas <b className="text-[#1B242C]">{item.dinnerCount}</b></p><p className="col-span-2">Viáticos <b className="text-[#1B242C]">{fmtMoney(item.allowanceTotal)}</b></p></div><Link href={`/asistencia?mes=${item.month}`} className="mt-3 inline-block text-xs font-bold text-[#3E4A54] hover:underline">Ver detalle diario</Link></article>)}</div> : <p className="mt-4 rounded-xl bg-[#EFEBE3] p-4 text-sm text-[#3E4A54]">No hay meses de asistencia guardados todavía.</p>}
+    {history.length ? <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{history.map((item) => <article key={item.month} className="rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] p-4"><p className="font-bold capitalize text-[#3B0709]">{new Date(`${item.month}-01T12:00:00`).toLocaleDateString("es-NI", { month: "long", year: "numeric", timeZone: "America/Managua" })}</p><div className="mt-2 grid grid-cols-2 gap-2 text-xs text-[#7A2A2E]"><p>Asistencias <b className="text-[#3B0709]">{item.records}</b></p><p>Horas extra <b className="text-[#3B0709]">{formatMinutesToDuration(item.overtimeMinutes)}</b></p><p>Desayunos <b className="text-[#3B0709]">{item.breakfastCount}</b></p><p>Cenas <b className="text-[#3B0709]">{item.dinnerCount}</b></p><p className="col-span-2">Viáticos <b className="text-[#3B0709]">{fmtMoney(item.allowanceTotal)}</b></p></div><Link href={`/asistencia?mes=${item.month}`} className="mt-3 inline-block text-xs font-bold text-[#7A2A2E] hover:underline">Ver detalle diario</Link></article>)}</div> : <p className="mt-4 rounded-xl bg-[#FFF1F1] p-4 text-sm text-[#7A2A2E]">No hay meses de asistencia guardados todavía.</p>}
   </section>;
 }
 
@@ -765,32 +765,32 @@ function AttendanceView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 sm:flex-row sm:items-center sm:p-5">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4 sm:flex-row sm:items-center sm:p-5">
         <div>
-          <h2 className="text-[22px] font-bold text-[#1B242C]">
+          <h2 className="text-[22px] font-bold text-[#3B0709]">
             {isStaff ? "Asistencia del personal" : "Mi registro de asistencia"}
           </h2>
-          <p className="mt-1 text-[13px] text-[#3E4A54]">
+          <p className="mt-1 text-[13px] text-[#7A2A2E]">
             Desayuno hasta las 06:00 · Cena desde las 18:00.
           </p>
         </div>
         {isStaff && (
-          <Button onClick={() => { setEmployeeSearch(""); setCaptureCenter("TODAS"); setEditingCaptureId(null); setCaptureError(""); setCapture((current) => ({ ...current, employeeId: 0 })); setCaptureOpen(true); }} className="min-h-11 rounded-xl bg-[#D9920B] px-5 text-[13px] font-bold text-[#1B242C] hover:bg-[#C4840A]">
+          <Button onClick={() => { setEmployeeSearch(""); setCaptureCenter("TODAS"); setEditingCaptureId(null); setCaptureError(""); setCapture((current) => ({ ...current, employeeId: 0 })); setCaptureOpen(true); }} className="min-h-11 rounded-xl bg-[#FFCD0E] px-5 text-[13px] font-bold text-[#3B0709] hover:bg-[#F0BE00]">
             <ClipboardCheck className="mr-2 h-4 w-4" /> Nueva captura {!online && "(Offline)"}
           </Button>
         )}
       </div>
 
       {queueItems.length > 0 && isStaff && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-          <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
+        <div className="rounded-2xl border border-[#FFCD0E] bg-[#FFF4C2] p-4">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#8A0208]">
             <CloudOff className="h-4 w-4" /> Cola de sincronización local ({queueItems.length})
           </div>
           <div className="mt-3 space-y-2">
             {queueItems.map((q) => (
-              <div key={q.clientSyncId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F7F4EE] px-3 py-2 text-xs">
+              <div key={q.clientSyncId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FFFFFF] px-3 py-2 text-xs">
                 <div>
-                  <span className="font-bold text-[#1B242C]">{q.employeeName}</span> · {q.date} ({q.entryTime || "—"} – {q.exitTime || "—"})
+                  <span className="font-bold text-[#3B0709]">{q.employeeName}</span> · {q.date} ({q.entryTime || "—"} – {q.exitTime || "—"})
                 </div>
                 <div className="flex items-center gap-2">
                   <StatusPill status={q.status} />
@@ -813,23 +813,23 @@ function AttendanceView({
 
       {listQuery.isError && <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">No se pudieron consultar los registros de asistencia en la base de datos. La aplicación no mostrará datos de demostración como si fueran registros reales. Revisa la conexión de NeonDB.</div>}
 
-      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 shadow-sm print:hidden">
+      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4 shadow-sm print:hidden">
         {isStaff ? <>
-          <label className="text-xs font-bold text-[#3E4A54]">Desde<input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="mt-1 block h-9 rounded-lg border border-[#D5D0C6] px-2 text-[#1B242C]" /></label>
-          <label className="text-xs font-bold text-[#3E4A54]">Hasta<input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="mt-1 block h-9 rounded-lg border border-[#D5D0C6] px-2 text-[#1B242C]" /></label>
-        </> : <label className="text-xs font-bold text-[#3E4A54]">Mes de asistencia<input type="month" value={selectedMonth} onChange={(e) => { const month = e.target.value; setSelectedMonth(month); if (month) { setFromDate(`${month}-01`); setToDate(getMonthEnd(month)); } }} className="mt-1 block h-9 rounded-lg border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>}
-        {isStaff && <label className="text-xs font-bold text-[#3E4A54]">Nombre / código<input value={search} onChange={(e) => setSearch(e.target.value)} className="mt-1 block h-9 rounded-lg border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>}
-        {isStaff && <Button variant="outline" onClick={() => setPrintMode(true)} disabled={printMode} className="h-11 border-[#D5D0C6] bg-[#F7F4EE] text-[12px] font-bold text-[#1B242C]">Exportar PDF del rango</Button>}
-        {isStaff && (search || fromDate || toDate || centerFilter !== "TODOS") && <Button type="button" variant="ghost" onClick={() => { setSearch(""); setFromDate(""); setToDate(""); setCenterFilter("TODOS"); }} className="h-11 text-[12px] font-bold text-[#1B242C]">Limpiar filtros</Button>}
+          <label className="text-xs font-bold text-[#7A2A2E]">Desde<input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="mt-1 block h-9 rounded-lg border border-[#F0C9CB] px-2 text-[#3B0709]" /></label>
+          <label className="text-xs font-bold text-[#7A2A2E]">Hasta<input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="mt-1 block h-9 rounded-lg border border-[#F0C9CB] px-2 text-[#3B0709]" /></label>
+        </> : <label className="text-xs font-bold text-[#7A2A2E]">Mes de asistencia<input type="month" value={selectedMonth} onChange={(e) => { const month = e.target.value; setSelectedMonth(month); if (month) { setFromDate(`${month}-01`); setToDate(getMonthEnd(month)); } }} className="mt-1 block h-9 rounded-lg border border-[#F0C9CB] px-3 text-[#3B0709]" /></label>}
+        {isStaff && <label className="text-xs font-bold text-[#7A2A2E]">Nombre / código<input value={search} onChange={(e) => setSearch(e.target.value)} className="mt-1 block h-9 rounded-lg border border-[#F0C9CB] px-3 text-[#3B0709]" /></label>}
+        {isStaff && <Button variant="outline" onClick={() => setPrintMode(true)} disabled={printMode} className="h-11 border-[#F0C9CB] bg-[#FFFFFF] text-[12px] font-bold text-[#3B0709]">Exportar PDF del rango</Button>}
+        {isStaff && (search || fromDate || toDate || centerFilter !== "TODOS") && <Button type="button" variant="ghost" onClick={() => { setSearch(""); setFromDate(""); setToDate(""); setCenterFilter("TODOS"); }} className="h-11 text-[12px] font-bold text-[#3B0709]">Limpiar filtros</Button>}
       </div>
 
-      <div className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 shadow-sm sm:p-5">
+      <div className="rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4 shadow-sm sm:p-5">
         {isStaff && (
           <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
-            <span className="mr-1 text-xs font-bold text-[#3E4A54]">Sede:</span>
+            <span className="mr-1 text-xs font-bold text-[#7A2A2E]">Sede:</span>
             {(
               [
-                ["TODOS", "Todas", "border-[#D5D0C6] bg-[#EFEBE3] text-[#1B242C]", "bg-slate-400"],
+                ["TODOS", "Todas", "border-[#F0C9CB] bg-[#FFF1F1] text-[#3B0709]", "bg-slate-400"],
                 ["MANAGUA", "Managua", CENTER_META.MANAGUA.pill, CENTER_META.MANAGUA.dot],
                 ["ESTELI", "Estelí", CENTER_META.ESTELI.pill, CENTER_META.ESTELI.dot],
                 ["ALMACEN", "Almacén", CENTER_META.ALMACEN.pill, CENTER_META.ALMACEN.dot],
@@ -841,7 +841,7 @@ function AttendanceView({
                 aria-pressed={centerFilter === value}
                 onClick={() => setCenterFilter(value)}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition ${pillClass} ${
-                  centerFilter === value ? "ring-2 ring-[#1B242C] ring-offset-1" : "opacity-70 hover:opacity-100"
+                  centerFilter === value ? "ring-2 ring-[#3B0709] ring-offset-1" : "opacity-70 hover:opacity-100"
                 }`}
               >
                 <span className={`h-2 w-2 rounded-full ${dotClass}`} />
@@ -856,7 +856,7 @@ function AttendanceView({
           <p className="mb-3 hidden text-sm font-bold print:block">Reporte de asistencia · {fromDate || "Inicio"} a {toDate || "Hoy"} · Centro: {centerFilter}</p>
           <table className="ops-table w-full min-w-[880px] text-left">
             <thead>
-              <tr className="border-b border-[#D5D0C6]">
+              <tr className="border-b border-[#F0C9CB]">
                 <th className="px-3 py-3">Colaborador</th>
                 <th className="px-3 py-3">Centro / Turno</th>
                 <th className="px-3 py-3">Fecha</th>
@@ -869,28 +869,28 @@ function AttendanceView({
                 {isStaff && <th className="px-3 py-3">Acciones</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7E1D6]">
+            <tbody className="divide-y divide-[#F0C9CB]">
               {filteredRows.map((row) => (
               <tr key={row.id}>
                   <td className="px-3 py-3">
-                    <p className="font-bold text-[#1B242C]">{row.employeeName}</p>
-                    <p className="text-[11px] text-[#3E4A54]">Cód: {row.employeeCode}</p>
+                    <p className="font-bold text-[#3B0709]">{row.employeeName}</p>
+                    <p className="text-[11px] text-[#7A2A2E]">Cód: {row.employeeCode}</p>
                   </td>
                   <td className="px-3 py-3">
                     <CenterBadge center={row.center} />
-                    <p className="mt-1 text-[10px] font-medium text-[#3E4A54]">{row.shift}</p>
+                    <p className="mt-1 text-[10px] font-medium text-[#7A2A2E]">{row.shift}</p>
                   </td>
                   <td className="px-3 py-3"><p>E: {row.date}</p><p>S: {row.exitDate || row.date}</p></td>
                   <td className="num px-3 py-3 font-semibold">{row.entryTime || "—"}</td>
                   <td className="num px-3 py-3 font-semibold">{row.exitTime || "—"}</td>
-                  <td className="num px-3 py-3 font-bold text-[#1B242C]">{formatMinutesToDuration(row.workedMinutes)}</td>
-                  <td className="num px-3 py-3 font-bold text-[#1B242C]">{formatMinutesToDuration(row.overtimeMinutes)}</td>
+                  <td className="num px-3 py-3 font-bold text-[#3B0709]">{formatMinutesToDuration(row.workedMinutes)}</td>
+                  <td className="num px-3 py-3 font-bold text-[#3B0709]">{formatMinutesToDuration(row.overtimeMinutes)}</td>
                   <td className="px-3 py-3">
                     <div className="flex gap-1.5 text-[10px] font-bold">
-                      <span className={`rounded px-1.5 py-0.5 ${row.breakfastAllowance ? "bg-amber-100 text-amber-800" : "bg-[#EFEBE3] text-[#3E4A54]"}`}>
+                      <span className={`rounded px-1.5 py-0.5 ${row.breakfastAllowance ? "bg-[#FFF4C2] text-[#8A0208]" : "bg-[#FFF1F1] text-[#7A2A2E]"}`}>
                         D {row.breakfastAllowance ? "Sí" : "No"}
                       </span>
-                      <span className={`rounded px-1.5 py-0.5 ${row.dinnerAllowance ? "bg-amber-100 text-amber-800" : "bg-[#EFEBE3] text-[#3E4A54]"}`}>
+                      <span className={`rounded px-1.5 py-0.5 ${row.dinnerAllowance ? "bg-[#FFF4C2] text-[#8A0208]" : "bg-[#FFF1F1] text-[#7A2A2E]"}`}>
                         C {row.dinnerAllowance ? "Sí" : "No"}
                       </span>
                     </div>
@@ -907,7 +907,7 @@ function AttendanceView({
             </tbody>
           </table>
           {filteredRows.length === 0 && (
-            <p className="p-4 text-[14px] text-[#3E4A54]">
+            <p className="p-4 text-[14px] text-[#7A2A2E]">
               {search || fromDate || toDate || centerFilter !== "TODOS"
                 ? `No hay registros para sede ${centerFilter === "TODOS" ? "todas" : centerLabel(centerFilter)}, desde ${fromDate || "el inicio"} hasta ${toDate || "hoy"}${search ? ` y búsqueda “${search}”` : ""}.`
                 : "No hay registros de asistencia en este rango."}
@@ -917,25 +917,25 @@ function AttendanceView({
       </div>
 
       {captureOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#1B242C]/45 p-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#3B0709]/45 p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="attendance-capture-title" className="sigol-glass-sheet my-auto max-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-xl overflow-y-auto overscroll-contain rounded-2xl p-4 sm:rounded-3xl sm:p-6">
             <div className="flex items-start justify-between">
               <div>
-                <h3 id="attendance-capture-title" className="text-[22px] font-bold text-[#1B242C]">{editingCaptureId ? "Corregir asistencia" : "Registrar asistencia"}</h3>
-                <p className="mt-1 text-[13px] text-[#3E4A54]">
+                <h3 id="attendance-capture-title" className="text-[22px] font-bold text-[#3B0709]">{editingCaptureId ? "Corregir asistencia" : "Registrar asistencia"}</h3>
+                <p className="mt-1 text-[13px] text-[#7A2A2E]">
                   {editingCaptureId ? "Corrección de un registro guardado." : online ? "Se guarda en la base." : "Se guarda en la cola de este dispositivo."}
                 </p>
               </div>
-              <button type="button" aria-label="Cerrar formulario" onClick={() => setCaptureOpen(false)} className="rounded-xl p-2 text-[#3E4A54] hover:bg-[#EFEBE3]">
+              <button type="button" aria-label="Cerrar formulario" onClick={() => setCaptureOpen(false)} className="rounded-xl p-2 text-[#7A2A2E] hover:bg-[#FFF1F1]">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 text-xs">
               <div className="sm:col-span-2">
-                <p className="mb-2 font-bold text-[#3E4A54]">Sede</p>
+                <p className="mb-2 font-bold text-[#7A2A2E]">Sede</p>
                 <div className="flex flex-wrap gap-2">
                   {([
-                    ["TODAS", "Todas", "bg-[#EFEBE3] text-[#1B242C] border-[#D5D0C6]", "bg-slate-400"],
+                    ["TODAS", "Todas", "bg-[#FFF1F1] text-[#3B0709] border-[#F0C9CB]", "bg-slate-400"],
                     ["MANAGUA", "Managua", CENTER_META.MANAGUA.pill, CENTER_META.MANAGUA.dot],
                     ["ESTELI", "Estelí", CENTER_META.ESTELI.pill, CENTER_META.ESTELI.dot],
                     ["ALMACEN", "Almacén", CENTER_META.ALMACEN.pill, CENTER_META.ALMACEN.dot],
@@ -953,7 +953,7 @@ function AttendanceView({
                         });
                       }}
                       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-bold transition ${color} ${
-                        captureCenter === value ? "ring-2 ring-offset-1 ring-[#1B242C]" : "opacity-75 hover:opacity-100"
+                        captureCenter === value ? "ring-2 ring-offset-1 ring-[#3B0709]" : "opacity-75 hover:opacity-100"
                       }`}
                     >
                       <span className={`h-2 w-2 rounded-full ${dotClass}`} />
@@ -962,10 +962,10 @@ function AttendanceView({
                   ))}
                 </div>
               </div>
-              <label className="font-bold text-[#3E4A54] sm:col-span-2">
+              <label className="font-bold text-[#7A2A2E] sm:col-span-2">
                 <span className="flex items-center justify-between gap-2">
                   <span>Buscar colaborador por nombre o código</span>
-                  <span className="text-[11px] font-semibold text-[#3E4A54]">
+                  <span className="text-[11px] font-semibold text-[#7A2A2E]">
                     {matchingEmployees.length} coincidencia{matchingEmployees.length === 1 ? "" : "s"}
                   </span>
                 </span>
@@ -986,26 +986,26 @@ function AttendanceView({
                       });
                     }}
                     placeholder="Escribe un nombre o código"
-                    className="h-10 w-full rounded-xl border border-[#D5D0C6] bg-[#EFEBE3] pl-3 pr-9 text-sm text-[#1B242C]"
+                    className="h-10 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] pl-3 pr-9 text-sm text-[#3B0709]"
                   />
                   {employeeSearch && (
                     <button
                       type="button"
                       onClick={() => setEmployeeSearch("")}
                       aria-label="Limpiar búsqueda"
-                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#3E4A54] hover:bg-[#E7E1D6] hover:text-[#1B242C]"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#7A2A2E] hover:bg-[#F0C9CB] hover:text-[#3B0709]"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>
               </label>
-              <label className="font-bold text-[#3E4A54] sm:col-span-2">
+              <label className="font-bold text-[#7A2A2E] sm:col-span-2">
                 Colaborador
                 <select
                   value={matchingEmployees.some((e) => e.id === capture.employeeId) ? capture.employeeId : ""}
                   onChange={(e) => setCapture({ ...capture, employeeId: Number(e.target.value) })}
-                  className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] bg-[#EFEBE3] px-3 text-[#1B242C]"
+                  className="mt-1 h-10 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 text-[#3B0709]"
                 >
                   <option value="" disabled>Selecciona un colaborador</option>
                   {matchingEmployees.map((e) => (
@@ -1015,45 +1015,45 @@ function AttendanceView({
                   ))}
                 </select>
                 {selectedCaptureEmployee && (
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D5D0C6] bg-[#EFEBE3] px-3 py-2 text-[11px] font-medium text-[#3E4A54]">
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 py-2 text-[11px] font-medium text-[#7A2A2E]">
                     <span>
-                      <strong className="text-[#1B242C]">{selectedCaptureEmployee.name}</strong> · {selectedCaptureEmployee.jobTitle} ({selectedCaptureEmployee.shift})
+                      <strong className="text-[#3B0709]">{selectedCaptureEmployee.name}</strong> · {selectedCaptureEmployee.jobTitle} ({selectedCaptureEmployee.shift})
                     </span>
                     <CenterBadge center={selectedCaptureEmployee.center} />
                   </div>
                 )}
-                {matchingEmployees.length === 0 && <span className="mt-1 block text-amber-700">No hay colaboradores activos que coincidan.</span>}
+                {matchingEmployees.length === 0 && <span className="mt-1 block text-[#8A0208]">No hay colaboradores activos que coincidan.</span>}
               </label>
-              <label className="font-bold text-[#3E4A54]">
+              <label className="font-bold text-[#7A2A2E]">
                 Fecha de entrada
-                <input type="date" value={capture.date} onChange={(e) => setCapture({ ...capture, date: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] bg-[#EFEBE3] px-3 text-[#1B242C]" />
+                <input type="date" value={capture.date} onChange={(e) => setCapture({ ...capture, date: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 text-[#3B0709]" />
               </label>
-              <label className="font-bold text-[#3E4A54]">Fecha de salida<input type="date" value={capture.exitDate} min={capture.date} max={new Date(new Date(`${capture.date}T12:00:00`).getTime() + 86400000).toISOString().slice(0, 10)} onChange={(e) => setCapture({ ...capture, exitDate: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] bg-[#EFEBE3] px-3 text-[#1B242C]" /></label>
+              <label className="font-bold text-[#7A2A2E]">Fecha de salida<input type="date" value={capture.exitDate} min={capture.date} max={new Date(new Date(`${capture.date}T12:00:00`).getTime() + 86400000).toISOString().slice(0, 10)} onChange={(e) => setCapture({ ...capture, exitDate: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 text-[#3B0709]" /></label>
               <div className="grid min-w-0 grid-cols-2 gap-2 sm:col-span-2">
-                <label className="font-bold text-[#3E4A54]">
+                <label className="font-bold text-[#7A2A2E]">
                   Entrada
-                  <input type="time" value={capture.entryTime} onChange={(e) => setCapture({ ...capture, entryTime: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] bg-[#EFEBE3] px-2 text-[#1B242C]" />
+                  <input type="time" value={capture.entryTime} onChange={(e) => setCapture({ ...capture, entryTime: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-2 text-[#3B0709]" />
                 </label>
-                <label className="font-bold text-[#3E4A54]">
+                <label className="font-bold text-[#7A2A2E]">
                   Salida
-                  <input type="time" value={capture.exitTime} onChange={(e) => setCapture({ ...capture, exitTime: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] bg-[#EFEBE3] px-2 text-[#1B242C]" />
+                  <input type="time" value={capture.exitTime} onChange={(e) => setCapture({ ...capture, exitTime: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-2 text-[#3B0709]" />
                 </label>
               </div>
-              <label className="font-bold text-[#3E4A54] sm:col-span-2">
+              <label className="font-bold text-[#7A2A2E] sm:col-span-2">
                 Observaciones / Motivo
-                <input value={capture.observations} onChange={(e) => setCapture({ ...capture, observations: e.target.value })} placeholder="Ej. ruta completada" className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] bg-[#EFEBE3] px-3 text-[#1B242C]" />
+                <input value={capture.observations} onChange={(e) => setCapture({ ...capture, observations: e.target.value })} placeholder="Ej. ruta completada" className="mt-1 h-10 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 text-[#3B0709]" />
               </label>
             </div>
-            <div className="mt-4 rounded-xl bg-[#F7F4EE] p-3 text-xs text-[#3E4A54]">
+            <div className="mt-4 rounded-xl bg-[#FFFFFF] p-3 text-xs text-[#7A2A2E]">
               Vista previa fórmula: Lab <b>{formatMinutesToDuration(previewCalc.workedMinutes)}</b> · HE{" "}
               <b>{formatMinutesToDuration(previewCalc.overtimeMinutes)}</b> · Desayuno{" "}
               <b>{previewCalc.breakfastAllowance ? "Sí (<=06:00)" : "No"}</b> · Cena{" "}
               <b>{previewCalc.dinnerAllowance ? "Sí (>=18:00)" : "No"}</b>
             </div>
             {captureError && <p className="mt-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{captureError}</p>}
-            <div className="sticky bottom-0 mt-5 flex flex-wrap justify-end gap-2 border-t border-[#D5D0C6] bg-[#F7F4EE] py-3">
+            <div className="sticky bottom-0 mt-5 flex flex-wrap justify-end gap-2 border-t border-[#F0C9CB] bg-[#FFFFFF] py-3">
               <Button variant="ghost" onClick={() => { setCaptureOpen(false); setEditingCaptureId(null); }}>Cancelar</Button>
-              <Button onClick={saveCapture} disabled={captureMutation.isPending || updateCaptureMutation.isPending} className="bg-[#D9920B] text-[#1B242C] hover:bg-[#C4840A]">
+              <Button onClick={saveCapture} disabled={captureMutation.isPending || updateCaptureMutation.isPending} className="bg-[#FFCD0E] text-[#3B0709] hover:bg-[#F0BE00]">
                 <Check className="mr-1.5 h-4 w-4" /> {editingCaptureId ? "Guardar corrección" : "Guardar captura"}
               </Button>
             </div>
@@ -1124,27 +1124,27 @@ function CatalogsView({ canManage }: { canManage: boolean }) {
   return (
     <div className="space-y-6">
       {module !== "overview" && <div className="flex items-center justify-between gap-3"><Button variant="ghost" onClick={() => { setModule("overview"); reset(); }}>← Todos los catálogos</Button></div>}
-      {module === "overview" && <><h2 className="text-2xl font-bold text-[#1B242C]">Catálogos maestros</h2><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{modules.map((item) => <button key={item.id} onClick={() => { setModule(item.id); reset(); }} className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-5 text-left shadow-sm transition hover:border-[#3E4A54] hover:shadow-md"><div className="flex items-center justify-between"><item.icon className="h-5 w-5 text-[#3E4A54]"/><span className="text-2xl font-bold text-[#1B242C]">{item.count}</span></div><h3 className="mt-4 font-bold text-[#1B242C]">{item.title}</h3><p className="mt-1 text-xs text-[#3E4A54]">{item.desc}</p><p className="mt-4 text-xs font-bold text-[#3E4A54]">Abrir módulo →</p></button>)}</div></>}
-      {module === "personal" && <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4"><label className="text-xs font-bold text-[#3E4A54]">Nombre o código<input value={personnelSearch} onChange={(e) => setPersonnelSearch(e.target.value)} placeholder="Buscar colaborador" className="mt-1 block h-10 rounded-lg border px-3 text-sm" /></label><label className="text-xs font-bold text-[#3E4A54]">Área<select value={personnelArea} onChange={(e) => setPersonnelArea(e.target.value)} className="mt-1 block h-10 rounded-lg border px-3 text-sm"><option value="TODAS">Todas</option><option value="ALMACÉN">Almacén</option><option value="REPARTO">Reparto</option><option value="OTRAS">Otras</option></select></label><label className="text-xs font-bold text-[#3E4A54]">Estado<select value={personnelStatus} onChange={(e) => setPersonnelStatus(e.target.value)} className="mt-1 block h-10 rounded-lg border px-3 text-sm"><option value="ACTIVOS">Activos</option><option value="INACTIVOS">Inactivos</option><option value="TODOS">Todos</option></select></label><span className="pb-2 text-xs text-[#3E4A54]">{filteredEmployees.length} colaboradores</span></div>}
+      {module === "overview" && <><h2 className="text-2xl font-bold text-[#3B0709]">Catálogos maestros</h2><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{modules.map((item) => <button key={item.id} onClick={() => { setModule(item.id); reset(); }} className="rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-5 text-left shadow-sm transition hover:border-[#7A2A2E] hover:shadow-md"><div className="flex items-center justify-between"><item.icon className="h-5 w-5 text-[#7A2A2E]"/><span className="text-2xl font-bold text-[#3B0709]">{item.count}</span></div><h3 className="mt-4 font-bold text-[#3B0709]">{item.title}</h3><p className="mt-1 text-xs text-[#7A2A2E]">{item.desc}</p><p className="mt-4 text-xs font-bold text-[#7A2A2E]">Abrir módulo →</p></button>)}</div></>}
+      {module === "personal" && <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4"><label className="text-xs font-bold text-[#7A2A2E]">Nombre o código<input value={personnelSearch} onChange={(e) => setPersonnelSearch(e.target.value)} placeholder="Buscar colaborador" className="mt-1 block h-10 rounded-lg border px-3 text-sm" /></label><label className="text-xs font-bold text-[#7A2A2E]">Área<select value={personnelArea} onChange={(e) => setPersonnelArea(e.target.value)} className="mt-1 block h-10 rounded-lg border px-3 text-sm"><option value="TODAS">Todas</option><option value="ALMACÉN">Almacén</option><option value="REPARTO">Reparto</option><option value="OTRAS">Otras</option></select></label><label className="text-xs font-bold text-[#7A2A2E]">Estado<select value={personnelStatus} onChange={(e) => setPersonnelStatus(e.target.value)} className="mt-1 block h-10 rounded-lg border px-3 text-sm"><option value="ACTIVOS">Activos</option><option value="INACTIVOS">Inactivos</option><option value="TODOS">Todos</option></select></label><span className="pb-2 text-xs text-[#7A2A2E]">{filteredEmployees.length} colaboradores</span></div>}
       {module === "personal" && <>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-2xl font-bold text-[#1B242C]">Catálogo de Personal</h2>
-          {canManage && !employeeFormOpen && !editing && <Button type="button" className="bg-[#D9920B] text-[#1B242C]" onClick={() => { reset(); setEmployeeFormOpen(true); }}><UserRound className="mr-2 h-4 w-4" /> Añadir colaborador</Button>}
+          <h2 className="text-2xl font-bold text-[#3B0709]">Catálogo de Personal</h2>
+          {canManage && !employeeFormOpen && !editing && <Button type="button" className="bg-[#FFCD0E] text-[#3B0709]" onClick={() => { reset(); setEmployeeFormOpen(true); }}><UserRound className="mr-2 h-4 w-4" /> Añadir colaborador</Button>}
         </div>
         {(deleteMutation.error || reactivateMutation.error) && <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{deleteMutation.error?.message ?? reactivateMutation.error?.message}</p>}
-        {canManage && (employeeFormOpen || editing !== null) && <form onSubmit={saveEmployee} className="space-y-4 rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 shadow-sm">
-          <h3 className="font-bold text-[#1B242C]">{editing ? "Editar colaborador" : "Nuevo colaborador"}</h3>
+        {canManage && (employeeFormOpen || editing !== null) && <form onSubmit={saveEmployee} className="space-y-4 rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4 shadow-sm">
+          <h3 className="font-bold text-[#3B0709]">{editing ? "Editar colaborador" : "Nuevo colaborador"}</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <label className="text-xs font-bold text-[#3E4A54]">Código de empleado<input required placeholder="Código" value={employeeForm.code} onChange={(e) => setEmployeeForm({ ...employeeForm, code: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" /></label>
-            <label className="text-xs font-bold text-[#3E4A54]">Nombre completo<input required placeholder="Nombre completo" value={employeeForm.name} onChange={(e) => setEmployeeForm({ ...employeeForm, name: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" /></label>
-            <label className="text-xs font-bold text-[#3E4A54]">Sede<select value={employeeForm.center} onChange={(e) => setEmployeeForm({ ...employeeForm, center: e.target.value as typeof employeeForm.center })} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm"><option value="MANAGUA">Managua</option><option value="ALMACEN">Almacén</option><option value="ESTELI">Estelí</option></select></label>
-            <label className="text-xs font-bold text-[#3E4A54]">Puesto<input required placeholder="Puesto" value={employeeForm.jobTitle} onChange={(e) => setEmployeeForm({ ...employeeForm, jobTitle: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" /></label>
-            <label className="text-xs font-bold text-[#3E4A54]">Turno<select value={employeeForm.shift} onChange={(e) => setEmployeeForm({ ...employeeForm, shift: e.target.value as typeof employeeForm.shift })} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm"><option value="DIURNO">Diurno</option><option value="NOCTURNO">Nocturno</option></select></label>
+            <label className="text-xs font-bold text-[#7A2A2E]">Código de empleado<input required placeholder="Código" value={employeeForm.code} onChange={(e) => setEmployeeForm({ ...employeeForm, code: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" /></label>
+            <label className="text-xs font-bold text-[#7A2A2E]">Nombre completo<input required placeholder="Nombre completo" value={employeeForm.name} onChange={(e) => setEmployeeForm({ ...employeeForm, name: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" /></label>
+            <label className="text-xs font-bold text-[#7A2A2E]">Sede<select value={employeeForm.center} onChange={(e) => setEmployeeForm({ ...employeeForm, center: e.target.value as typeof employeeForm.center })} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm"><option value="MANAGUA">Managua</option><option value="ALMACEN">Almacén</option><option value="ESTELI">Estelí</option></select></label>
+            <label className="text-xs font-bold text-[#7A2A2E]">Puesto<input required placeholder="Puesto" value={employeeForm.jobTitle} onChange={(e) => setEmployeeForm({ ...employeeForm, jobTitle: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" /></label>
+            <label className="text-xs font-bold text-[#7A2A2E]">Turno<select value={employeeForm.shift} onChange={(e) => setEmployeeForm({ ...employeeForm, shift: e.target.value as typeof employeeForm.shift })} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm"><option value="DIURNO">Diurno</option><option value="NOCTURNO">Nocturno</option></select></label>
           </div>
-          <div className="flex gap-2"><Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="bg-[#D9920B] text-[#1B242C]">{editing ? "Guardar cambios" : "Crear colaborador"}</Button><Button type="button" variant="ghost" onClick={reset}>Cancelar</Button></div>
+          <div className="flex gap-2"><Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="bg-[#FFCD0E] text-[#3B0709]">{editing ? "Guardar cambios" : "Crear colaborador"}</Button><Button type="button" variant="ghost" onClick={reset}>Cancelar</Button></div>
           {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
         </form>}
-        <div className="overflow-x-auto rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 shadow-sm"><table className="ops-table w-full min-w-[700px] text-left"><thead><tr className="border-b border-[#D5D0C6]"><th className="p-3">Código</th><th className="p-3">Colaborador</th><th className="p-3">Sede</th><th className="p-3">Puesto / turno</th><th className="p-3">Estado</th>{canManage && <th className="p-3">Acciones</th>}</tr></thead><tbody className="divide-y">{filteredEmployees.map((e) => <tr key={e.id}><td className="p-3 font-mono">{e.code}</td><td className="p-3 font-semibold"><button type="button" onClick={() => setSelectedEmployeeId(e.id)} className="text-left text-sky-700 underline decoration-sky-300 underline-offset-4 hover:text-sky-900" aria-label={`Ver información de ${e.name}`}>{e.name}</button></td><td className="p-3"><CenterBadge center={e.center} /></td><td className="p-3">{e.jobTitle} · {e.shift}</td><td className="p-3"><span className={`rounded-full px-2 py-1 text-xs font-bold ${e.isActive ? "bg-emerald-50 text-emerald-700" : "bg-[#EFEBE3] text-[#3E4A54]"}`}>{e.isActive ? "Activo" : "Inactivo"}</span></td>{canManage && <td className="p-3">{e.isActive ? <><button className="mr-3 font-bold text-sky-700" onClick={() => { setError(""); setEmployeeFormOpen(false); setEditing(e.id); setEmployeeForm({ code: e.code, name: e.name, center: e.center, jobTitle: e.jobTitle, shift: e.shift }); }}>Editar</button><button className="font-bold text-rose-700" disabled={deleteMutation.isPending} onClick={() => { if (confirm(`¿Desactivar a ${e.name}? Se conservará su historial.`)) deleteMutation.mutate({ id: e.id }); }}>Desactivar</button></> : <button className="font-bold text-sky-700" disabled={reactivateMutation.isPending} onClick={() => reactivateMutation.mutate({ id: e.id })}>Reactivar</button>}</td>}</tr>)}</tbody></table></div></>}
+        <div className="overflow-x-auto rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4 shadow-sm"><table className="ops-table w-full min-w-[700px] text-left"><thead><tr className="border-b border-[#F0C9CB]"><th className="p-3">Código</th><th className="p-3">Colaborador</th><th className="p-3">Sede</th><th className="p-3">Puesto / turno</th><th className="p-3">Estado</th>{canManage && <th className="p-3">Acciones</th>}</tr></thead><tbody className="divide-y">{filteredEmployees.map((e) => <tr key={e.id}><td className="p-3 font-mono">{e.code}</td><td className="p-3 font-semibold"><button type="button" onClick={() => setSelectedEmployeeId(e.id)} className="text-left text-sky-700 underline decoration-sky-300 underline-offset-4 hover:text-sky-900" aria-label={`Ver información de ${e.name}`}>{e.name}</button></td><td className="p-3"><CenterBadge center={e.center} /></td><td className="p-3">{e.jobTitle} · {e.shift}</td><td className="p-3"><span className={`rounded-full px-2 py-1 text-xs font-bold ${e.isActive ? "bg-emerald-50 text-emerald-700" : "bg-[#FFF1F1] text-[#7A2A2E]"}`}>{e.isActive ? "Activo" : "Inactivo"}</span></td>{canManage && <td className="p-3">{e.isActive ? <><button className="mr-3 font-bold text-sky-700" onClick={() => { setError(""); setEmployeeFormOpen(false); setEditing(e.id); setEmployeeForm({ code: e.code, name: e.name, center: e.center, jobTitle: e.jobTitle, shift: e.shift }); }}>Editar</button><button className="font-bold text-rose-700" disabled={deleteMutation.isPending} onClick={() => { if (confirm(`¿Desactivar a ${e.name}? Se conservará su historial.`)) deleteMutation.mutate({ id: e.id }); }}>Desactivar</button></> : <button className="font-bold text-sky-700" disabled={reactivateMutation.isPending} onClick={() => reactivateMutation.mutate({ id: e.id })}>Reactivar</button>}</td>}</tr>)}</tbody></table></div></>}
       <Dialog open={Boolean(selectedEmployee)} onOpenChange={(open) => { if (!open) setSelectedEmployeeId(null); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -1152,9 +1152,9 @@ function CatalogsView({ canManage }: { canManage: boolean }) {
             <DialogDescription>Datos del perfil en el catálogo de Personal.</DialogDescription>
           </DialogHeader>
           {selectedEmployee && <div className="space-y-4">
-            <div className="flex items-center gap-3 rounded-xl bg-[#EFEBE3] p-4">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1B242C] font-bold text-[#F7F4EE]">{initials(selectedEmployee.name)}</span>
-              <div><p className="font-bold text-[#1B242C]">{selectedEmployee.name}</p><p className="text-xs text-[#3E4A54]">{selectedEmployee.isActive ? "Activo" : "Inactivo"}</p></div>
+            <div className="flex items-center gap-3 rounded-xl bg-[#FFF1F1] p-4">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#3B0709] font-bold text-[#FFFFFF]">{initials(selectedEmployee.name)}</span>
+              <div><p className="font-bold text-[#3B0709]">{selectedEmployee.name}</p><p className="text-xs text-[#7A2A2E]">{selectedEmployee.isActive ? "Activo" : "Inactivo"}</p></div>
             </div>
             <dl className="grid grid-cols-2 gap-3 text-sm">
               {[
@@ -1162,12 +1162,12 @@ function CatalogsView({ canManage }: { canManage: boolean }) {
                 ["Sede", centerLabel(selectedEmployee.center)],
                 ["Puesto", selectedEmployee.jobTitle],
                 ["Turno", selectedEmployee.shift],
-              ].map(([label, value]) => <div key={label} className="rounded-lg border border-[#D5D0C6] p-3"><dt className="text-xs font-bold text-[#3E4A54]">{label}</dt><dd className="mt-1 break-words font-semibold text-[#1B242C]">{value}</dd></div>)}
+              ].map(([label, value]) => <div key={label} className="rounded-lg border border-[#F0C9CB] p-3"><dt className="text-xs font-bold text-[#7A2A2E]">{label}</dt><dd className="mt-1 break-words font-semibold text-[#3B0709]">{value}</dd></div>)}
             </dl>
           </div>}
         </DialogContent>
       </Dialog>
-      {module !== "overview" && module !== "personal" && <><div><h2 className="text-2xl font-bold text-[#1B242C]">{moduleMeta[module].title}</h2><p className="mt-1 text-xs text-[#3E4A54]">{moduleMeta[module].hint}</p></div>{canManage && <form onSubmit={saveEntry} className="grid gap-3 rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4"><label className="text-xs font-bold text-[#3E4A54]">Código<input required value={entryForm.code} onChange={(e) => setEntryForm({ ...entryForm, code: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3"/></label><label className="text-xs font-bold text-[#3E4A54]">Nombre / concepto<input required value={entryForm.name} onChange={(e) => setEntryForm({ ...entryForm, name: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3"/></label>{(module === "destination" || module === "management_account") && <label className="text-xs font-bold text-[#3E4A54]">Ciudad<input value={entryForm.city} onChange={(e) => setEntryForm({ ...entryForm, city: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3"/></label>}{module === "management_account" && <label className="text-xs font-bold text-[#3E4A54]">Cuenta<input value={entryForm.account} onChange={(e) => setEntryForm({ ...entryForm, account: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3"/></label>}{(module === "destination" || module === "unit") && <label className="text-xs font-bold text-[#3E4A54]">{module === "unit" ? "Capacidad de referencia (C$)" : "KM de referencia"}<input type="number" min="0" step="any" value={entryForm.numericValue} onChange={(e) => setEntryForm({ ...entryForm, numericValue: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3"/></label>}<label className="text-xs font-bold text-[#3E4A54] sm:col-span-2">Descripción / área<input value={entryForm.description} onChange={(e) => setEntryForm({ ...entryForm, description: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3"/></label><div className="flex items-end gap-2"><Button type="submit" className="bg-[#D9920B] text-[#1B242C]" disabled={createEntry.isPending || updateEntry.isPending}>{editing ? "Guardar cambios" : "Crear elemento"}</Button>{editing && <Button type="button" variant="ghost" onClick={reset}>Cancelar</Button>}</div>{error && <p className="text-xs text-rose-700 sm:col-span-2 lg:col-span-4">{error}</p>}</form>}<div className="overflow-x-auto rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 shadow-sm"><table className="ops-table w-full min-w-[760px] text-left"><thead><tr className="border-b border-[#D5D0C6]"><th className="p-3">Código</th><th className="p-3">Nombre</th><th className="p-3">Ciudad / cuenta</th><th className="p-3">Valor</th><th className="p-3">Descripción</th>{canManage && <th className="p-3">Acciones</th>}</tr></thead><tbody className="divide-y">{entries.map((entry) => <tr key={entry.id}><td className="p-3 font-mono">{entry.code}</td><td className="p-3 font-semibold">{entry.name}</td><td className="p-3">{[entry.city, entry.account].filter(Boolean).join(" · ") || "—"}</td><td className="p-3">{entry.numericValue ?? "—"}</td><td className="p-3">{entry.description || "—"}</td>{canManage && <td className="p-3 whitespace-nowrap"><button className="mr-3 font-bold text-sky-700" onClick={() => openEntry(entry)}>Editar</button><button className="font-bold text-rose-700" onClick={() => { if (confirm(`¿Desactivar ${entry.name}?`)) deleteEntry.mutate({ id: entry.id }); }}>Eliminar</button></td>}</tr>)}</tbody></table>{entries.length === 0 && <p className="p-6 text-center text-sm text-[#3E4A54]">Aún no hay elementos. Usa el formulario para crear el primero.</p>}</div></>}
+      {module !== "overview" && module !== "personal" && <><div><h2 className="text-2xl font-bold text-[#3B0709]">{moduleMeta[module].title}</h2><p className="mt-1 text-xs text-[#7A2A2E]">{moduleMeta[module].hint}</p></div>{canManage && <form onSubmit={saveEntry} className="grid gap-3 rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4"><label className="text-xs font-bold text-[#7A2A2E]">Código<input required value={entryForm.code} onChange={(e) => setEntryForm({ ...entryForm, code: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3"/></label><label className="text-xs font-bold text-[#7A2A2E]">Nombre / concepto<input required value={entryForm.name} onChange={(e) => setEntryForm({ ...entryForm, name: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3"/></label>{(module === "destination" || module === "management_account") && <label className="text-xs font-bold text-[#7A2A2E]">Ciudad<input value={entryForm.city} onChange={(e) => setEntryForm({ ...entryForm, city: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3"/></label>}{module === "management_account" && <label className="text-xs font-bold text-[#7A2A2E]">Cuenta<input value={entryForm.account} onChange={(e) => setEntryForm({ ...entryForm, account: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3"/></label>}{(module === "destination" || module === "unit") && <label className="text-xs font-bold text-[#7A2A2E]">{module === "unit" ? "Capacidad de referencia (C$)" : "KM de referencia"}<input type="number" min="0" step="any" value={entryForm.numericValue} onChange={(e) => setEntryForm({ ...entryForm, numericValue: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3"/></label>}<label className="text-xs font-bold text-[#7A2A2E] sm:col-span-2">Descripción / área<input value={entryForm.description} onChange={(e) => setEntryForm({ ...entryForm, description: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3"/></label><div className="flex items-end gap-2"><Button type="submit" className="bg-[#FFCD0E] text-[#3B0709]" disabled={createEntry.isPending || updateEntry.isPending}>{editing ? "Guardar cambios" : "Crear elemento"}</Button>{editing && <Button type="button" variant="ghost" onClick={reset}>Cancelar</Button>}</div>{error && <p className="text-xs text-rose-700 sm:col-span-2 lg:col-span-4">{error}</p>}</form>}<div className="overflow-x-auto rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4 shadow-sm"><table className="ops-table w-full min-w-[760px] text-left"><thead><tr className="border-b border-[#F0C9CB]"><th className="p-3">Código</th><th className="p-3">Nombre</th><th className="p-3">Ciudad / cuenta</th><th className="p-3">Valor</th><th className="p-3">Descripción</th>{canManage && <th className="p-3">Acciones</th>}</tr></thead><tbody className="divide-y">{entries.map((entry) => <tr key={entry.id}><td className="p-3 font-mono">{entry.code}</td><td className="p-3 font-semibold">{entry.name}</td><td className="p-3">{[entry.city, entry.account].filter(Boolean).join(" · ") || "—"}</td><td className="p-3">{entry.numericValue ?? "—"}</td><td className="p-3">{entry.description || "—"}</td>{canManage && <td className="p-3 whitespace-nowrap"><button className="mr-3 font-bold text-sky-700" onClick={() => openEntry(entry)}>Editar</button><button className="font-bold text-rose-700" onClick={() => { if (confirm(`¿Desactivar ${entry.name}?`)) deleteEntry.mutate({ id: entry.id }); }}>Eliminar</button></td>}</tr>)}</tbody></table>{entries.length === 0 && <p className="p-6 text-center text-sm text-[#7A2A2E]">Aún no hay elementos. Usa el formulario para crear el primero.</p>}</div></>}
     </div>
   );
 }
@@ -1195,25 +1195,25 @@ function ParametersView({ canManage }: { canManage: boolean }) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="mt-1 text-2xl font-bold text-[#1B242C]">Parámetros de negocio</h2>
-        <p className="mt-1 text-xs text-[#3E4A54]">
+        <h2 className="mt-1 text-2xl font-bold text-[#3B0709]">Parámetros de negocio</h2>
+        <p className="mt-1 text-xs text-[#7A2A2E]">
           {canManage ? "Puedes crear, editar y eliminar parámetros; cada cambio queda en auditoría." : "Solo lectura."}
         </p>
       </div>
-      {canManage && <form onSubmit={save} className="grid gap-3 rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3">
-        <label className="text-xs font-bold text-[#3E4A54]">Clave<input required pattern="[a-z0-9_]+" title="Usa minúsculas, números y guion bajo" value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value })} placeholder="ej. precio_litro" className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
-        <label className="text-xs font-bold text-[#3E4A54]">Nombre<input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
-        <label className="text-xs font-bold text-[#3E4A54]">Valor numérico<input required type="number" step="any" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
-        <label className="text-xs font-bold text-[#3E4A54]">Unidad<input value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder="C$/L, min, km/gal..." className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
-        <label className="text-xs font-bold text-[#3E4A54]">Aplicación<input required value={form.scope} onChange={(e) => setForm({ ...form, scope: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
-        <label className="text-xs font-bold text-[#3E4A54]">Descripción<input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
+      {canManage && <form onSubmit={save} className="grid gap-3 rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3">
+        <label className="text-xs font-bold text-[#7A2A2E]">Clave<input required pattern="[a-z0-9_]+" title="Usa minúsculas, números y guion bajo" value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value })} placeholder="ej. precio_litro" className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
+        <label className="text-xs font-bold text-[#7A2A2E]">Nombre<input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
+        <label className="text-xs font-bold text-[#7A2A2E]">Valor numérico<input required type="number" step="any" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
+        <label className="text-xs font-bold text-[#7A2A2E]">Unidad<input value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder="C$/L, min, km/gal..." className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
+        <label className="text-xs font-bold text-[#7A2A2E]">Aplicación<input required value={form.scope} onChange={(e) => setForm({ ...form, scope: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
+        <label className="text-xs font-bold text-[#7A2A2E]">Descripción<input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
         {error && <p className="text-xs text-rose-700 sm:col-span-2 lg:col-span-3">{error}</p>}
-        <div className="flex gap-2 sm:col-span-2 lg:col-span-3"><Button type="submit" className="bg-[#D9920B] text-[#1B242C]" disabled={createMutation.isPending || editMutation.isPending}>{editingId ? "Guardar cambios" : "Crear parámetro"}</Button>{editingId && <Button type="button" variant="ghost" onClick={reset}>Cancelar edición</Button>}</div>
+        <div className="flex gap-2 sm:col-span-2 lg:col-span-3"><Button type="submit" className="bg-[#FFCD0E] text-[#3B0709]" disabled={createMutation.isPending || editMutation.isPending}>{editingId ? "Guardar cambios" : "Crear parámetro"}</Button>{editingId && <Button type="button" variant="ghost" onClick={reset}>Cancelar edición</Button>}</div>
       </form>}
-      <div className="overflow-x-auto rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 shadow-sm">
+      <div className="overflow-x-auto rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4 shadow-sm">
         <table className="ops-table w-full min-w-[720px] text-left">
           <thead>
-            <tr className="border-b border-[#D5D0C6]">
+            <tr className="border-b border-[#F0C9CB]">
               <th className="px-3 py-3">Parámetro</th>
               <th className="px-3 py-3">Valor vigente</th>
               <th className="px-3 py-3">Aplicación</th>
@@ -1221,19 +1221,19 @@ function ParametersView({ canManage }: { canManage: boolean }) {
               {canManage && <th className="px-3 py-3">Acción</th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E7E1D6]">
+          <tbody className="divide-y divide-[#F0C9CB]">
             {rows.map((p) => (
               <tr key={p.key}>
                 <td className="px-3 py-3">
-                  <p className="font-bold text-[#1B242C]">{p.name}</p>
-                  <p className="font-mono text-[10px] text-[#3E4A54]">{p.key}</p>
+                  <p className="font-bold text-[#3B0709]">{p.name}</p>
+                  <p className="font-mono text-[10px] text-[#7A2A2E]">{p.key}</p>
                 </td>
-                <td className="px-3 py-3 font-bold text-[#3E4A54]">{p.value} {p.unit}</td>
-                <td className="px-3 py-3 font-semibold text-[#3E4A54]">{p.scope}</td>
-                <td className="px-3 py-3 text-[#3E4A54]">{p.description}</td>
+                <td className="px-3 py-3 font-bold text-[#7A2A2E]">{p.value} {p.unit}</td>
+                <td className="px-3 py-3 font-semibold text-[#7A2A2E]">{p.scope}</td>
+                <td className="px-3 py-3 text-[#7A2A2E]">{p.description}</td>
                 {canManage && (
                   <td className="px-3 py-3">
-                    <button onClick={() => edit(p)} className="text-xs font-bold text-[#3E4A54] hover:underline">Editar</button>
+                    <button onClick={() => edit(p)} className="text-xs font-bold text-[#7A2A2E] hover:underline">Editar</button>
                     <button className="ml-3 font-bold text-rose-700" onClick={() => { if (confirm(`Eliminar el parámetro ${p.name}?`)) deleteMutation.mutate({ id: p.id }); }}>Eliminar</button>
                   </td>
                 )}
@@ -1252,25 +1252,25 @@ function AuditView() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="mt-1 text-2xl font-bold text-[#1B242C]">Registro de auditoría</h2>
+        <h2 className="mt-1 text-2xl font-bold text-[#3B0709]">Registro de auditoría</h2>
       </div>
-      <div className="divide-y divide-[#E7E1D6] rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 shadow-sm">
+      <div className="divide-y divide-[#F0C9CB] rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4 shadow-sm">
         {logs.map((ev) => (
           <div key={ev.id} className="flex items-center justify-between gap-3 py-3.5 text-xs">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-[#3E4A54]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-[#7A2A2E]">
                 <ShieldCheck className="h-4 w-4" />
               </div>
               <div>
-                <p className="font-bold text-[#1B242C]">
-                  {ev.action} · <span className="text-[#3E4A54]">{ev.entityType} ({ev.entityId})</span>
+                <p className="font-bold text-[#3B0709]">
+                  {ev.action} · <span className="text-[#7A2A2E]">{ev.entityType} ({ev.entityId})</span>
                 </p>
-                <p className="text-[#3E4A54]">
+                <p className="text-[#7A2A2E]">
                   Por {ev.userName} ({ev.userRole}) {ev.reason ? `· Motivo: ${ev.reason}` : ""}
                 </p>
               </div>
             </div>
-            <Badge className="bg-[#EFEBE3] text-[#3E4A54]">{ev.newValue || "—"}</Badge>
+            <Badge className="bg-[#FFF1F1] text-[#7A2A2E]">{ev.newValue || "—"}</Badge>
           </div>
         ))}
       </div>
@@ -1374,19 +1374,21 @@ function LoginScreen({ onLoggedIn, onBack }: { onLoggedIn: (user: LoggedInUser) 
   };
 
   return (
-    <div className="sigol-patio flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="sigol-glass-sheet relative w-full max-w-md rounded-3xl p-8 sm:p-10">
+    <div className="relative flex min-h-screen items-end justify-center overflow-hidden bg-[#ED0209] px-4 py-6 lg:items-center lg:justify-end lg:px-16">
+      <img src="/marca/fondo-vertical.jpg" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-contain lg:hidden" />
+      <img src="/marca/fondo-horizontal.jpg" alt="" className="pointer-events-none absolute top-0 left-[-18%] hidden h-full w-auto max-w-none lg:block" />
+      <div className="sigol-glass-sheet relative z-10 w-full max-w-md rounded-3xl p-6 sm:p-8">
         <div>
-          <p className="text-[28px] font-bold leading-none tracking-tight text-[#1B242C]">SIGOL</p>
-          <p className="mt-1 text-[16px] font-bold text-[#3E4A54]">DIANA</p>
+          <p className="text-[28px] font-bold leading-none tracking-tight text-[#3B0709]">SIGOL - DIANA</p>
+          <p className="mt-1 text-[14px] font-bold text-[#8A0208]">Sistema de control logístico</p>
         </div>
 
         {!signup ? <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-          <h1 className="text-[22px] font-bold tracking-tight text-[#1B242C]">
+          <h1 className="text-[22px] font-bold tracking-tight text-[#3B0709]">
             Inicia sesión con tu nombre y código
           </h1>
 
-          <label className="block text-[12px] font-bold text-[#3E4A54]">
+          <label className="block text-[12px] font-bold text-[#7A2A2E]">
             Nombre del colaborador
             <input
               required
@@ -1394,11 +1396,11 @@ function LoginScreen({ onLoggedIn, onBack }: { onLoggedIn: (user: LoggedInUser) 
               onChange={(e) => setName(e.target.value)}
               placeholder="Ej. Nombre Apellido"
               autoComplete="username"
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#D5D0C6] bg-[#F7F4EE] px-3 text-[14px] font-semibold text-[#1B242C] outline-none focus:border-[#D9920B]"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFFFFF] px-3 text-[14px] font-semibold text-[#3B0709] outline-none focus:border-[#FFCD0E]"
             />
           </label>
 
-          <label className="block text-[12px] font-bold text-[#3E4A54]">
+          <label className="block text-[12px] font-bold text-[#7A2A2E]">
             Código de trabajador
             <input
               required
@@ -1407,7 +1409,7 @@ function LoginScreen({ onLoggedIn, onBack }: { onLoggedIn: (user: LoggedInUser) 
               onChange={(e) => setEmployeeCode(e.target.value)}
               placeholder="Ej. 123456"
               autoComplete="current-password"
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#D5D0C6] bg-[#F7F4EE] px-3 text-[14px] font-semibold text-[#1B242C] outline-none focus:border-[#D9920B]"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFFFFF] px-3 text-[14px] font-semibold text-[#3B0709] outline-none focus:border-[#FFCD0E]"
             />
           </label>
 
@@ -1420,40 +1422,40 @@ function LoginScreen({ onLoggedIn, onBack }: { onLoggedIn: (user: LoggedInUser) 
           <Button
             type="submit"
             disabled={loginMutation.isPending}
-            className="h-11 w-full rounded-xl bg-[#D9920B] text-[14px] font-bold text-[#1B242C] hover:bg-[#C4840A]"
+            className="h-11 w-full rounded-xl bg-[#FFCD0E] text-[14px] font-bold text-[#3B0709] hover:bg-[#F0BE00]"
           >
             {loginMutation.isPending ? "Verificando…" : "Ingresar al sistema"}
           </Button>
         </form> : <form onSubmit={handleSignup} className="mt-8 space-y-4">
-          <h1 className="text-[22px] font-bold text-[#1B242C]">Crear cuenta</h1>
+          <h1 className="text-[22px] font-bold text-[#3B0709]">Crear cuenta</h1>
           {!googleCredential ? <>
-            {googleClientId ? <><div id="google-signup-button" className="flex justify-center"/><p className="text-center text-[11px] text-[#3E4A54]">Autoriza tu cuenta de Google para continuar. No necesitas ingresar tu correo ni un código por email.</p></> : <p className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">Google OAuth no está configurado. Configura GOOGLE_CLIENT_ID para habilitar el registro.</p>}
+            {googleClientId ? <><div id="google-signup-button" className="flex justify-center"/><p className="text-center text-[11px] text-[#7A2A2E]">Autoriza tu cuenta de Google para continuar. No necesitas ingresar tu correo ni un código por email.</p></> : <p className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">Google OAuth no está configurado. Configura GOOGLE_CLIENT_ID para habilitar el registro.</p>}
           </> : <>
             <p className="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">Cuenta de Google autorizada. Completa los datos del colaborador para continuar.</p>
-            <label className="block text-xs font-bold text-[#3E4A54]">Tipo de cuenta<select value={accountType} onChange={(e) => { setAccountType(e.target.value as typeof accountType); setEmployeeId(0); setEmployeeCode(""); setConfirmEmployeeCode(""); setInviteCode(""); setErrorMsg(null); }} className="mt-1.5 h-11 w-full rounded-xl border border-[#D5D0C6] bg-[#EFEBE3] px-3 text-sm"><option value="user">Auxiliar</option><option value="auditor">Auditor</option><option value="admin">Administrador</option></select></label>
+            <label className="block text-xs font-bold text-[#7A2A2E]">Tipo de cuenta<select value={accountType} onChange={(e) => { setAccountType(e.target.value as typeof accountType); setEmployeeId(0); setEmployeeCode(""); setConfirmEmployeeCode(""); setInviteCode(""); setErrorMsg(null); }} className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 text-sm"><option value="user">Auxiliar</option><option value="auditor">Auditor</option><option value="admin">Administrador</option></select></label>
             {accountType === "user" ? (
               <>
-                <label className="block text-xs font-bold text-[#3E4A54]">Sede y colaborador<select required value={employeeId || ""} onChange={(e) => setEmployeeId(Number(e.target.value))} className="mt-1.5 h-11 w-full rounded-xl border border-[#D5D0C6] bg-[#EFEBE3] px-3 text-sm"><option value="">Selecciona tu perfil</option>{employeesQuery.data?.map((employee) => <option key={employee.id} value={employee.id}>{employee.center} · {employee.name}</option>)}</select></label>
-                <label className="block text-xs font-bold text-[#3E4A54]">Código de empleado<input required value={employeeCode} onChange={(e) => setEmployeeCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#D5D0C6] bg-[#EFEBE3] px-3" /></label>
+                <label className="block text-xs font-bold text-[#7A2A2E]">Sede y colaborador<select required value={employeeId || ""} onChange={(e) => setEmployeeId(Number(e.target.value))} className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 text-sm"><option value="">Selecciona tu perfil</option>{employeesQuery.data?.map((employee) => <option key={employee.id} value={employee.id}>{employee.center} · {employee.name}</option>)}</select></label>
+                <label className="block text-xs font-bold text-[#7A2A2E]">Código de empleado<input required value={employeeCode} onChange={(e) => setEmployeeCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3" /></label>
               </>
             ) : (
               <>
-                <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Se registrará el código de empleado que ingreses para tu cuenta de {accountType === "admin" ? "Administrador" : "Auditor"}. Requiere la clave de invitación del rol.</p>
-                <label className="block text-xs font-bold text-[#3E4A54]">Nombre completo (opcional)<input value={signupName} onChange={(e) => setSignupName(e.target.value)} placeholder="Se usará tu nombre de Google si lo dejas vacío" className="mt-1.5 h-11 w-full rounded-xl border border-[#D5D0C6] bg-[#EFEBE3] px-3 text-sm" /></label>
-                <label className="block text-xs font-bold text-[#3E4A54]">Ingresar código de empleado<input required value={employeeCode} onChange={(e) => setEmployeeCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#D5D0C6] bg-[#EFEBE3] px-3 text-sm" /></label>
-                <label className="block text-xs font-bold text-[#3E4A54]">Confirmar código de empleado<input required value={confirmEmployeeCode} onChange={(e) => setConfirmEmployeeCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#D5D0C6] bg-[#EFEBE3] px-3 text-sm" /></label>
-                <label className="block text-xs font-bold text-[#3E4A54]">Clave de invitación de {accountType === "admin" ? "Administrador" : "Auditor"}<input required type="password" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#D5D0C6] bg-[#EFEBE3] px-3 text-sm" /></label>
+                <p className="rounded-lg bg-[#FFF4C2] p-3 text-xs text-[#8A0208]">Se registrará el código de empleado que ingreses para tu cuenta de {accountType === "admin" ? "Administrador" : "Auditor"}. Requiere la clave de invitación del rol.</p>
+                <label className="block text-xs font-bold text-[#7A2A2E]">Nombre completo (opcional)<input value={signupName} onChange={(e) => setSignupName(e.target.value)} placeholder="Se usará tu nombre de Google si lo dejas vacío" className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 text-sm" /></label>
+                <label className="block text-xs font-bold text-[#7A2A2E]">Ingresar código de empleado<input required value={employeeCode} onChange={(e) => setEmployeeCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 text-sm" /></label>
+                <label className="block text-xs font-bold text-[#7A2A2E]">Confirmar código de empleado<input required value={confirmEmployeeCode} onChange={(e) => setConfirmEmployeeCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 text-sm" /></label>
+                <label className="block text-xs font-bold text-[#7A2A2E]">Clave de invitación de {accountType === "admin" ? "Administrador" : "Auditor"}<input required type="password" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#F0C9CB] bg-[#FFF1F1] px-3 text-sm" /></label>
               </>
             )}
           </>}
           {errorMsg && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{errorMsg}</div>}
-          {googleCredential && <Button type="submit" disabled={signupWithGoogle.isPending} className="h-11 w-full rounded-xl bg-[#D9920B] text-[#1B242C] hover:bg-[#C4840A]">{signupWithGoogle.isPending ? "Creando cuenta…" : "Crear cuenta e ingresar"}</Button>}
+          {googleCredential && <Button type="submit" disabled={signupWithGoogle.isPending} className="h-11 w-full rounded-xl bg-[#FFCD0E] text-[#3B0709] hover:bg-[#F0BE00]">{signupWithGoogle.isPending ? "Creando cuenta…" : "Crear cuenta e ingresar"}</Button>}
         </form>}
 
-        {!signup && googleClientId && <div className="mt-4"><div id="google-login-button" className="flex justify-center"/><p className="mt-2 text-center text-[11px] text-[#3E4A54]">Inicia sesión con Google usando el correo verificado de tu cuenta.</p></div>}
+        {!signup && googleClientId && <div className="mt-4"><div id="google-login-button" className="flex justify-center"/><p className="mt-2 text-center text-[11px] text-[#7A2A2E]">Inicia sesión con Google usando el correo verificado de tu cuenta.</p></div>}
 
-        <button type="button" onClick={() => { setSignup(!signup); setErrorMsg(null); setGoogleCredential(""); setEmployeeId(0); setEmployeeCode(""); setConfirmEmployeeCode(""); setSignupName(""); setInviteCode(""); }} className="mt-4 w-full text-center text-xs font-bold text-[#3E4A54] hover:underline">{signup ? "Ya tengo cuenta · Iniciar sesión" : "Crear cuenta de colaborador"}</button>
-        <button type="button" onClick={onBack} className="mt-3 w-full text-center text-xs font-bold text-[#3E4A54] hover:underline">Volver al inicio</button>
+        <button type="button" onClick={() => { setSignup(!signup); setErrorMsg(null); setGoogleCredential(""); setEmployeeId(0); setEmployeeCode(""); setConfirmEmployeeCode(""); setSignupName(""); setInviteCode(""); }} className="mt-4 w-full text-center text-xs font-bold text-[#7A2A2E] hover:underline">{signup ? "Ya tengo cuenta · Iniciar sesión" : "Crear cuenta de colaborador"}</button>
+        <button type="button" onClick={onBack} className="mt-3 w-full text-center text-xs font-bold text-[#7A2A2E] hover:underline">Volver al inicio</button>
 
       </div>
     </div>
@@ -1587,7 +1589,7 @@ export default function Home() {
   if (loading) {
     return (
       <div className="sigol-patio flex min-h-screen items-center justify-center">
-        <p className="text-[14px] font-semibold text-[#1B242C]">Cargando SIGOL · DIANA…</p>
+        <p className="text-[14px] font-semibold text-white">Cargando SIGOL · DIANA…</p>
       </div>
     );
   }
@@ -1598,7 +1600,7 @@ export default function Home() {
   }
 
   return (
-    <div className="sigol-patio min-h-screen pb-[calc(5.75rem+env(safe-area-inset-bottom))] text-[#1B242C] lg:pb-28">
+    <div className="sigol-patio min-h-screen pb-[calc(5.75rem+env(safe-area-inset-bottom))] text-white lg:pb-28">
       <Header
         title={page.title}
         online={online}
@@ -1612,9 +1614,9 @@ export default function Home() {
         }}
       />
       <main className="mx-auto max-w-[1120px] px-4 py-4 sm:px-6 sm:py-6">
-        <Suspense fallback={<div className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-6 text-[14px] text-[#3E4A54]">Cargando módulo…</div>}>{page.content}</Suspense>
+        <Suspense fallback={<div className="rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-6 text-[14px] text-[#7A2A2E]">Cargando módulo…</div>}>{page.content}</Suspense>
       </main>
-      <footer className="mx-auto flex max-w-[1120px] items-center justify-between px-4 pb-4 text-[12px] font-semibold text-[#3E4A54] sm:px-6">
+      <footer className="mx-auto flex max-w-[1120px] items-center justify-between px-4 pb-4 text-[12px] font-semibold text-white sm:px-6">
         <span>SIGOL · DIANA</span>
         <span>Nicaragua</span>
       </footer>

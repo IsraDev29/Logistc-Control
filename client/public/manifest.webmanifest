@@ -4,8 +4,8 @@
   "description": "Gestión operativa de asistencia, reparto y flete.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#E6E1D6",
-  "theme_color": "#1B242C",
+  "background_color": "#ED0209",
+  "theme_color": "#3B0709",
   "lang": "es",
   "icons": [
     {

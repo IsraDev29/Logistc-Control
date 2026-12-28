@@ -18,9 +18,9 @@ export function OperationalChart({ title, subtitle, rows, series }: {
   const group = plotWidth / Math.max(rows.length, 1);
   const barWidth = group * 0.72 / Math.max(series.length, 1);
   const labelStep = Math.max(1, Math.ceil(rows.length / 8));
-  return <section className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 print:break-inside-avoid">
-    <h3 className="text-[16px] font-bold text-[#1B242C]">{title}</h3>
-    <p className="mt-1 text-[12px] text-[#3E4A54]">{subtitle}</p>
+  return <section className="rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4 print:break-inside-avoid">
+    <h3 className="text-[16px] font-bold text-[#3B0709]">{title}</h3>
+    <p className="mt-1 text-[12px] text-[#7A2A2E]">{subtitle}</p>
     {rows.length ? <>
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title} className="mt-3 w-full overflow-visible">
         {Array.from({ length: 5 }, (_, i) => {
@@ -39,7 +39,7 @@ export function OperationalChart({ title, subtitle, rows, series }: {
           {i % labelStep === 0 && <text x={left + (i + 0.5) * group} y={height - 12} textAnchor="middle" fontSize="11" fill="#64748b"><title>{row.label}</title>{row.label.length > 12 ? row.label.slice(0, 10) + "…" : row.label}</text>}
         </g>)}
       </svg>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#3E4A54]">{series.map((item) => <span key={item.key} className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: item.color }}/>{item.label}</span>)}</div>
-    </> : <p className="py-10 text-center text-sm text-[#3E4A54]">Sin datos para este período.</p>}
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#7A2A2E]">{series.map((item) => <span key={item.key} className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: item.color }}/>{item.label}</span>)}</div>
+    </> : <p className="py-10 text-center text-sm text-[#7A2A2E]">Sin datos para este período.</p>}
   </section>;
 }

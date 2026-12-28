@@ -65,52 +65,52 @@
 }
 
 :root {
-  --patio: #e6e1d6;
-  --surface: #f7f4ee;
-  --ink: #1b242c;
-  --ink-secondary: #3e4a54;
-  --amber: #d9920b;
-  --amber-deep: #8a5a00;
+  --patio: #ed0209;
+  --surface: #ffffff;
+  --ink: #3b0709;
+  --ink-secondary: #7a2a2e;
+  --amber: #ffcd0e;
+  --amber-deep: #8a0208;
   --route: #1f7a4d;
   --incident: #b42318;
-  --glass: rgba(247, 244, 238, 0.72);
-  --dock: rgba(27, 36, 44, 0.78);
+  --glass: rgba(255, 255, 255, 0.78);
+  --dock: rgba(110, 2, 7, 0.88);
   --glass-border: rgba(255, 255, 255, 0.38);
-  --line: #d5d0c6;
-  --zebra: #efebe3;
-  --primary: #d9920b;
-  --primary-foreground: #1b242c;
-  --sidebar-primary: #d9920b;
-  --sidebar-primary-foreground: #1b242c;
-  --chart-1: #1b242c;
+  --line: #f0c9cb;
+  --zebra: #fff1f1;
+  --primary: #ffcd0e;
+  --primary-foreground: #3b0709;
+  --sidebar-primary: #ffcd0e;
+  --sidebar-primary-foreground: #3b0709;
+  --chart-1: #3b0709;
   --chart-2: #1f7a4d;
-  --chart-3: #8a5a00;
+  --chart-3: #8a0208;
   --chart-4: #b42318;
-  --chart-5: #3e4a54;
+  --chart-5: #7a2a2e;
   --radius: 0.75rem;
-  --background: #e6e1d6;
-  --foreground: #1b242c;
-  --card: #f7f4ee;
-  --card-foreground: #1b242c;
-  --popover: rgba(247, 244, 238, 0.82);
-  --popover-foreground: #1b242c;
-  --secondary: #efebe3;
-  --secondary-foreground: #1b242c;
-  --muted: #efebe3;
-  --muted-foreground: #3e4a54;
-  --accent: #efebe3;
-  --accent-foreground: #1b242c;
+  --background: #ed0209;
+  --foreground: #3b0709;
+  --card: #ffffff;
+  --card-foreground: #3b0709;
+  --popover: rgba(255, 255, 255, 0.88);
+  --popover-foreground: #3b0709;
+  --secondary: #fff1f1;
+  --secondary-foreground: #3b0709;
+  --muted: #fff1f1;
+  --muted-foreground: #7a2a2e;
+  --accent: #fff1f1;
+  --accent-foreground: #3b0709;
   --destructive: #b42318;
-  --destructive-foreground: #f7f4ee;
-  --border: #d5d0c6;
-  --input: #d5d0c6;
-  --ring: #d9920b;
-  --sidebar: #1b242c;
-  --sidebar-foreground: #f7f4ee;
-  --sidebar-accent: #3e4a54;
-  --sidebar-accent-foreground: #f7f4ee;
+  --destructive-foreground: #ffffff;
+  --border: #f0c9cb;
+  --input: #f0c9cb;
+  --ring: #ffcd0e;
+  --sidebar: #3b0709;
+  --sidebar-foreground: #ffffff;
+  --sidebar-accent: #7a2a2e;
+  --sidebar-accent-foreground: #ffffff;
   --sidebar-border: rgba(255, 255, 255, 0.38);
-  --sidebar-ring: #d9920b;
+  --sidebar-ring: #ffcd0e;
 }
 
 * {
@@ -120,7 +120,7 @@
 html {
   font-family: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
-  background: #e6e1d6;
+  background: #ed0209;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
@@ -129,8 +129,8 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: #e6e1d6;
-  color: #1b242c;
+  background: #ed0209;
+  color: #3b0709;
 }
 
 button,
@@ -153,8 +153,8 @@ input[type="radio"]:not(:disabled) {
 }
 
 ::selection {
-  background: rgba(217, 146, 11, 0.35);
-  color: #1b242c;
+  background: rgba(255, 205, 14, 0.45);
+  color: #3b0709;
 }
 
 ::-webkit-scrollbar {
@@ -167,44 +167,42 @@ input[type="radio"]:not(:disabled) {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #c9c3b8;
-  border: 3px solid #e6e1d6;
+  background: #8a0208;
+  border: 3px solid #ed0209;
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #8a5a00;
+  background: #8a0208;
 }
 
 .sigol-patio {
-  background:
-    radial-gradient(900px 420px at 0% 0%, rgba(255, 255, 255, 0.55), transparent 55%),
-    radial-gradient(720px 360px at 100% 8%, rgba(217, 146, 11, 0.12), transparent 50%),
-    #e6e1d6;
+  background: #ed0209;
 }
 
 .sigol-glass-header {
-  background: rgba(247, 244, 238, 0.72);
-  border-bottom: 1px solid rgba(27, 36, 44, 0.1);
-  box-shadow: 0 10px 30px rgba(27, 36, 44, 0.08);
+  background: rgba(110, 2, 7, 0.82);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 10px 30px rgba(59, 7, 9, 0.18);
+  color: #ffffff;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
 
 .sigol-glass-dock {
-  background: rgba(27, 36, 44, 0.78);
+  background: rgba(110, 2, 7, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.38);
-  box-shadow: 0 10px 30px rgba(27, 36, 44, 0.16);
-  color: #f7f4ee;
+  box-shadow: 0 10px 30px rgba(59, 7, 9, 0.22);
+  color: #ffffff;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
 
 .sigol-glass-sheet {
-  background: rgba(247, 244, 238, 0.82);
-  border: 1px solid rgba(27, 36, 44, 0.1);
-  box-shadow: 0 10px 30px rgba(27, 36, 44, 0.16);
-  color: #1b242c;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 10px 30px rgba(59, 7, 9, 0.18);
+  color: #3b0709;
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
 }
@@ -212,13 +210,13 @@ input[type="radio"]:not(:disabled) {
 .sigol-glass-sheet input,
 .sigol-glass-sheet select,
 .sigol-glass-sheet textarea {
-  background: #f7f4ee;
+  background: #ffffff;
 }
 
 .sigol-surface {
-  background: #f7f4ee;
-  color: #1b242c;
-  border: 1px solid #d5d0c6;
+  background: #ffffff;
+  color: #3b0709;
+  border: 1px solid #f0c9cb;
 }
 
 .ops-table {
@@ -226,15 +224,15 @@ input[type="radio"]:not(:disabled) {
   border-spacing: 0;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  color: #1b242c;
+  color: #3b0709;
 }
 
 .ops-table thead th {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: #f7f4ee;
-  color: #1b242c;
+  background: #ffffff;
+  color: #3b0709;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0;
@@ -242,15 +240,15 @@ input[type="radio"]:not(:disabled) {
 }
 
 .ops-table tbody tr:nth-child(odd) {
-  background: #f7f4ee;
+  background: #ffffff;
 }
 
 .ops-table tbody tr:nth-child(even) {
-  background: #efebe3;
+  background: #fff1f1;
 }
 
 .ops-table tbody tr:hover {
-  background: #e7e1d6;
+  background: #ffe4e6;
 }
 
 .ops-table th:first-child,
@@ -262,15 +260,15 @@ input[type="radio"]:not(:disabled) {
 
 .ops-table thead th:first-child {
   z-index: 3;
-  background: #f7f4ee;
+  background: #ffffff;
 }
 
 .ops-table tbody tr:nth-child(odd) td:first-child {
-  background: #f7f4ee;
+  background: #ffffff;
 }
 
 .ops-table tbody tr:nth-child(even) td:first-child {
-  background: #efebe3;
+  background: #fff1f1;
 }
 
 .ops-table .num {
@@ -281,13 +279,13 @@ input[type="radio"]:not(:disabled) {
 @media (prefers-reduced-transparency: reduce) {
   .sigol-glass-header,
   .sigol-glass-sheet {
-    background: #f7f4ee;
+    background: #ffffff;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
 
   .sigol-glass-dock {
-    background: #1b242c;
+    background: #3b0709;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
