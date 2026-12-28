@@ -1,5 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { OperationalChart } from "@/components/OperationalChart";
+import { WelcomeLanding } from "@/components/WelcomeLanding";
 import { AiAssistantPanel } from "@/components/AiAssistantPanel";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 const EfectividadView = lazy(() => import("@/components/DeliveryAndHinoViews").then((m) => ({ default: m.EfectividadView })));
@@ -1279,7 +1280,7 @@ function AuditView() {
 
 type LoggedInUser = NonNullable<ReturnType<typeof useAuth>["user"]>;
 
-function LoginScreen({ onLoggedIn }: { onLoggedIn: (user: LoggedInUser) => void }) {
+function LoginScreen({ onLoggedIn, onBack }: { onLoggedIn: (user: LoggedInUser) => void; onBack: () => void }) {
   const loginMutation = trpc.auth.login.useMutation();
   const googleLoginMutation = trpc.auth.googleLogin.useMutation();
   const [accountType, setAccountType] = useState<"user" | "auditor" | "admin">("user");
@@ -1452,6 +1453,7 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: (user: LoggedInUser) => void 
         {!signup && googleClientId && <div className="mt-4"><div id="google-login-button" className="flex justify-center"/><p className="mt-2 text-center text-[11px] text-[#3E4A54]">Inicia sesión con Google usando el correo verificado de tu cuenta.</p></div>}
 
         <button type="button" onClick={() => { setSignup(!signup); setErrorMsg(null); setGoogleCredential(""); setEmployeeId(0); setEmployeeCode(""); setConfirmEmployeeCode(""); setSignupName(""); setInviteCode(""); }} className="mt-4 w-full text-center text-xs font-bold text-[#3E4A54] hover:underline">{signup ? "Ya tengo cuenta · Iniciar sesión" : "Crear cuenta de colaborador"}</button>
+        <button type="button" onClick={onBack} className="mt-3 w-full text-center text-xs font-bold text-[#3E4A54] hover:underline">Volver al inicio</button>
 
       </div>
     </div>
@@ -1465,6 +1467,7 @@ export default function Home() {
   const [queueItems, setQueueItems] = useState<OfflineAttendanceQueueItem[]>([]);
   const [syncing, setSyncing] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<{ prompt: () => Promise<void> } | null>(null);
+  const [showLogin, setShowLogin] = useState(false);
 
   const utils = trpc.useUtils();
   const syncBatchMutation = trpc.attendance.syncBatch.useMutation();
@@ -1590,7 +1593,8 @@ export default function Home() {
   }
 
   if (!user || !page) {
-    return <LoginScreen onLoggedIn={(loggedInUser) => { void setUser(loggedInUser); }} />;
+    if (!showLogin) return <WelcomeLanding onEnter={() => setShowLogin(true)} />;
+    return <LoginScreen onBack={() => setShowLogin(false)} onLoggedIn={(loggedInUser) => { void setUser(loggedInUser); }} />;
   }
 
   return (
