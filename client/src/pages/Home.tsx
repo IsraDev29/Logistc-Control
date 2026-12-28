@@ -1374,19 +1374,50 @@ function LoginScreen({ onLoggedIn, onBack }: { onLoggedIn: (user: LoggedInUser) 
   };
 
   return (
-    <div className="relative flex min-h-screen items-end justify-center overflow-hidden bg-[#ED0209] px-4 py-6 lg:items-center lg:justify-end lg:px-16">
-      <img src="/marca/fondo-vertical.jpg" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-contain lg:hidden" />
-      <img src="/marca/fondo-horizontal.jpg" alt="" className="pointer-events-none absolute top-0 left-[-18%] hidden h-full w-auto max-w-none lg:block" />
-      <div className="sigol-glass-sheet relative z-10 w-full max-w-md rounded-3xl p-6 sm:p-8">
-        <div>
-          <p className="text-[28px] font-bold leading-none tracking-tight text-[#3B0709]">SIGOL - DIANA</p>
-          <p className="mt-1 text-[14px] font-bold text-[#8A0208]">Sistema de control logístico</p>
+    <div className="relative flex min-h-dvh flex-col overflow-x-hidden overflow-y-auto bg-[#ED0209] lg:flex-row">
+      <img src="/marca/fondo-vertical.jpg" alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.18] lg:hidden" />
+      <img src="/marca/fondo-horizontal.jpg" alt="" className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover opacity-[0.18] lg:block" />
+      <div className="pointer-events-none absolute inset-0 bg-[#ED0209]/86" />
+      <aside className="relative z-10 flex min-h-[34dvh] flex-col justify-end overflow-hidden px-5 pb-6 pt-[max(1.25rem,env(safe-area-inset-top))] text-white lg:min-h-dvh lg:w-[54%] lg:justify-center lg:px-12 lg:py-12">
+        <div className="relative z-10 max-w-xl">
+          <img src="/marca/logo-diana.png" alt="DIANA" className="h-auto w-[min(58vw,220px)] lg:w-[280px]" />
+          <p className="mt-4 text-[28px] font-bold leading-none tracking-tight lg:text-[44px]">
+            SIGOL - <span className="text-[#FFCD0E]">DIANA</span>
+          </p>
+          <p className="mt-2 text-[12px] font-bold tracking-[0.16em] text-white lg:text-[14px]">SISTEMA DE CONTROL LOGÍSTICO</p>
+          <p className="mt-4 hidden max-w-md text-[20px] font-semibold leading-snug text-white lg:block">
+            Juntos, hacemos que la operación llegue <span className="text-[#FFCD0E]">más lejos.</span>
+          </p>
+          <div className="mt-6 hidden gap-3 lg:flex">
+            {[
+              { icon: Truck, label: "Distribución" },
+              { icon: Boxes, label: "Bodega" },
+              { icon: PackageCheck, label: "Reportes" },
+            ].map((item) => (
+              <div key={item.label} className="flex min-w-[108px] flex-col items-center rounded-2xl border border-white/25 bg-white/10 px-3 py-3 backdrop-blur-md">
+                <item.icon className="h-6 w-6 text-white" />
+                <span className="mt-2 text-[12px] font-bold">{item.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </aside>
+      <div className="relative z-10 flex flex-1 items-start justify-center px-4 py-5 lg:items-center lg:px-10">
+      <div className="sigol-glass-sheet w-full max-w-md rounded-3xl p-6 sm:p-8">
+        <div className="flex flex-col items-center text-center">
+          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#ED0209] text-white shadow-[0_10px_24px_rgba(59,7,9,0.18)]">
+            <PackageCheck className="h-7 w-7" />
+          </div>
+          <h1 className="text-[28px] font-bold leading-none tracking-tight text-[#3B0709]">
+            Bienvenido a <span className="text-[#ED0209]">SIGOL</span>
+          </h1>
+          <p className="mt-2 text-[14px] font-semibold text-[#7A2A2E]">Inicia sesión con tu nombre y código</p>
         </div>
 
-        {!signup ? <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-          <h1 className="text-[22px] font-bold tracking-tight text-[#3B0709]">
+        {!signup ? <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <h2 className="sr-only">
             Inicia sesión con tu nombre y código
-          </h1>
+          </h2>
 
           <label className="block text-[12px] font-bold text-[#7A2A2E]">
             Nombre del colaborador
@@ -1424,7 +1455,7 @@ function LoginScreen({ onLoggedIn, onBack }: { onLoggedIn: (user: LoggedInUser) 
             disabled={loginMutation.isPending}
             className="h-11 w-full rounded-xl bg-[#FFCD0E] text-[14px] font-bold text-[#3B0709] hover:bg-[#F0BE00]"
           >
-            {loginMutation.isPending ? "Verificando…" : "Ingresar al sistema"}
+            {loginMutation.isPending ? "Verificando…" : "Ingresar"}
           </Button>
         </form> : <form onSubmit={handleSignup} className="mt-8 space-y-4">
           <h1 className="text-[22px] font-bold text-[#3B0709]">Crear cuenta</h1>
@@ -1457,6 +1488,7 @@ function LoginScreen({ onLoggedIn, onBack }: { onLoggedIn: (user: LoggedInUser) 
         <button type="button" onClick={() => { setSignup(!signup); setErrorMsg(null); setGoogleCredential(""); setEmployeeId(0); setEmployeeCode(""); setConfirmEmployeeCode(""); setSignupName(""); setInviteCode(""); }} className="mt-4 w-full text-center text-xs font-bold text-[#7A2A2E] hover:underline">{signup ? "Ya tengo cuenta · Iniciar sesión" : "Crear cuenta de colaborador"}</button>
         <button type="button" onClick={onBack} className="mt-3 w-full text-center text-xs font-bold text-[#7A2A2E] hover:underline">Volver al inicio</button>
 
+      </div>
       </div>
     </div>
   );
