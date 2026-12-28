@@ -1283,6 +1283,22 @@ function AuditView() {
 
 type LoggedInUser = NonNullable<ReturnType<typeof useAuth>["user"]>;
 
+function useDesktopLayout() {
+  const [desktop, setDesktop] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)").matches : false,
+  );
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setDesktop(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  return desktop;
+}
+
 function LoginScreen({ onLoggedIn, onBack }: { onLoggedIn: (user: LoggedInUser) => void; onBack: () => void }) {
   const loginMutation = trpc.auth.login.useMutation();
   const googleLoginMutation = trpc.auth.googleLogin.useMutation();
@@ -1300,6 +1316,7 @@ function LoginScreen({ onLoggedIn, onBack }: { onLoggedIn: (user: LoggedInUser) 
   const [googleScriptReady, setGoogleScriptReady] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showCode, setShowCode] = useState(false);
+  const desktop = useDesktopLayout();
   const googleClientId = window.__LOGISTICS_CONFIG__?.googleClientId ?? "";
   const googleActions = useRef({ signup, login: googleLoginMutation.mutateAsync, onLoggedIn });
   googleActions.current = { signup, login: googleLoginMutation.mutateAsync, onLoggedIn };
@@ -1330,9 +1347,9 @@ function LoginScreen({ onLoggedIn, onBack }: { onLoggedIn: (user: LoggedInUser) 
     const button = document.getElementById(signup ? "google-signup-button" : "google-login-button");
     if (button) {
       button.replaceChildren();
-      window.google?.accounts.id.renderButton(button, { theme: "outline", size: "large", text: "continue_with", width: "320" });
+      window.google?.accounts.id.renderButton(button, { theme: "outline", size: "large", text: "continue_with", width: desktop ? "360" : "320" });
     }
-  }, [googleScriptReady, signup]);
+  }, [googleScriptReady, signup, desktop]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1377,37 +1394,8 @@ function LoginScreen({ onLoggedIn, onBack }: { onLoggedIn: (user: LoggedInUser) 
     } catch (err) { setErrorMsg(err instanceof Error ? err.message : "No se pudo completar el registro"); }
   };
 
-  return (
-    <div className="sigol-login relative flex min-h-dvh items-stretch justify-center overflow-hidden bg-[#8A0208] lg:items-center lg:bg-[#5c0206] lg:px-6 lg:py-3">
-      <div className="sigol-login-canvas relative flex min-h-dvh w-full flex-col overflow-y-auto bg-[#C40108] text-white lg:h-[min(873px,calc(100dvh-1.5rem))] lg:min-h-0 lg:w-[390px] lg:rounded-[32px] lg:shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
-        <header className="sigol-login-header relative overflow-hidden px-5 pb-1 pt-[max(0.55rem,env(safe-area-inset-top))] text-center">
-          <svg
-            className="pointer-events-none absolute inset-x-0 top-[26px] z-0 h-[38px] w-full"
-            viewBox="0 0 390 38"
-            aria-hidden="true"
-          >
-            <path d="M-12 24 C 62 10, 128 8, 195 12 C 262 16, 328 10, 402 22" fill="none" stroke="#F0B429" strokeWidth="6" strokeLinecap="round" />
-            <path d="M-12 30 C 70 18, 140 16, 195 19 C 250 22, 320 16, 402 28" fill="none" stroke="#E39A08" strokeWidth="3.5" strokeLinecap="round" />
-          </svg>
-          <img src="/marca/figma/logo-login-clear.png" alt="DIANA" className="relative z-10 mx-auto h-auto w-[148px] drop-shadow-[0_8px_14px_rgba(90,0,4,0.28)]" />
-          <p className="relative z-10 mt-1 text-[24px] font-extrabold leading-none tracking-tight">
-            SIGOL - <span className="text-[#FFCD0E]">DIANA</span>
-          </p>
-          <p className="relative z-10 mt-1 text-[10px] font-bold tracking-[0.18em] text-white">SISTEMA DE CONTROL LOGÍSTICO</p>
-          <p className="relative z-10 mx-auto mt-1.5 max-w-[16.5rem] text-[14px] font-semibold italic leading-snug text-white">
-            Juntos, hacemos
-            <br />
-            que la operación llegue <span className="text-[#FFCD0E]">más lejos.</span>
-          </p>
-        </header>
-
-        <div className="relative shrink-0 overflow-hidden">
-          <img src="/marca/figma/login-almacen-completo.jpg" alt="" className="h-auto w-full object-cover object-top" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#C40108] to-transparent" />
-        </div>
-
-        <div className="relative z-10 -mt-7 flex flex-1 flex-col px-4 pb-[max(0.55rem,env(safe-area-inset-bottom))]">
-          <div className="sigol-login-card rounded-[28px] px-5 pb-4 pt-3.5 text-[#3B0709] shadow-[0_16px_36px_rgba(59,7,9,0.22)]">
+  const loginCard = (
+          <div className={`sigol-login-card rounded-[28px] px-5 text-[#3B0709] shadow-[0_16px_36px_rgba(59,7,9,0.22)] ${desktop ? "bg-white pb-5 pt-5" : "pb-3 pt-3"}`}>
             <div className="flex flex-col items-center text-center">
               <img src="/marca/figma/cajas-marcador.png" alt="" className="h-11 w-auto" />
               <h1 className="mt-1.5 text-[24px] font-extrabold leading-none tracking-tight text-[#2A0709]">
@@ -1528,10 +1516,26 @@ function LoginScreen({ onLoggedIn, onBack }: { onLoggedIn: (user: LoggedInUser) 
               </form>
             )}
 
-            {!signup && googleClientId && (
+            {!signup && (
               <div className="mt-3">
-                <div id="google-login-button" className="flex justify-center" />
-                <p className="mt-2 text-center text-[11px] text-[#7A2A2E]">Inicia sesión con Google usando el correo verificado de tu cuenta.</p>
+                {googleClientId && googleScriptReady ? (
+                  <div id="google-login-button" className="flex justify-center" />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setErrorMsg(googleClientId ? "Cargando el inicio de sesión con Google…" : "Google OAuth no está configurado. Falta GOOGLE_CLIENT_ID.")}
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-[14px] border border-[#F0C9CB] bg-white text-[14px] font-bold text-[#3B0709] hover:bg-[#FFF6F4]"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+                      <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.2 2.8-2.5 3.6v3h4c2.4-2.2 3.5-5.4 3.5-8.7z" />
+                      <path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-4-3c-1.1.8-2.5 1.2-3.9 1.2-3 0-5.5-2-6.4-4.8H1.5v3.1C3.5 21.4 7.5 24 12 24z" />
+                      <path fill="#FBBC05" d="M5.6 14.5c-.2-.7-.4-1.4-.4-2.5s.1-1.8.4-2.5V6.4H1.5C.5 8.3 0 10.1 0 12s.5 3.7 1.5 5.6l4.1-3.1z" />
+                      <path fill="#EA4335" d="M12 4.8c1.7 0 3.3.6 4.5 1.7l3.4-3.4C17.9 1.2 15.2 0 12 0 7.5 0 3.5 2.6 1.5 6.4l4.1 3.1C6.5 6.7 9 4.8 12 4.8z" />
+                    </svg>
+                    Continuar con Google
+                  </button>
+                )}
+                <p className="mt-2 text-center text-[11px] text-[#7A2A2E]">Usa el correo verificado de tu cuenta de Google.</p>
               </div>
             )}
 
@@ -1541,6 +1545,76 @@ function LoginScreen({ onLoggedIn, onBack }: { onLoggedIn: (user: LoggedInUser) 
             </button>
             <button type="button" onClick={onBack} className="mt-1.5 w-full text-center text-xs font-bold text-[#7A2A2E] hover:underline">Volver al inicio</button>
           </div>
+  );
+
+  if (desktop) {
+    return (
+      <div className="sigol-login relative grid min-h-dvh grid-cols-[minmax(340px,0.92fr)_1.08fr] overflow-hidden bg-[#C40108] text-white">
+        <aside className="relative flex flex-col overflow-hidden px-12 py-10">
+          <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 640 900" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 0 C 160 70, 250 20, 380 0 L 0 0 Z" fill="#FFCD0E" />
+            <path d="M0 0 C 120 48, 190 16, 280 0 L 0 0 Z" fill="#F0B429" />
+            <path d="M0 760 C 180 710, 320 840, 640 760 L 640 900 L 0 900 Z" fill="#B40108" />
+          </svg>
+          <div className="relative z-10">
+            <img src="/marca/logo-diana.png" alt="DIANA" className="h-auto w-[220px]" />
+            <p className="mt-6 text-[36px] font-extrabold leading-none tracking-tight">
+              SIGOL - <span className="text-[#FFCD0E]">DIANA</span>
+            </p>
+            <p className="mt-2 text-[12px] font-bold tracking-[0.18em]">SISTEMA DE CONTROL LOGÍSTICO</p>
+            <p className="mt-8 max-w-[18rem] text-[20px] font-semibold italic leading-snug">
+              Logística más eficiente,
+              <br />
+              para un mejor mañana.
+            </p>
+          </div>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-0">
+            <img src="/marca/figma/pc-camion.jpg" alt="" className="h-auto w-full object-cover object-bottom" />
+            <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#C40108] to-transparent" />
+          </div>
+        </aside>
+        <section className="relative flex items-center justify-center bg-[#FFF7F4] px-10 py-10">
+          <svg className="pointer-events-none absolute bottom-0 right-0 h-28 w-48" viewBox="0 0 192 112" aria-hidden="true">
+            <path d="M24 40 C 78 18, 128 12, 192 8 L 192 52 C 132 50, 78 62, 28 78 Z" fill="#E0A012" />
+            <path d="M0 112 C 48 78, 108 64, 192 58 L 192 112 Z" fill="#F0B429" />
+          </svg>
+          <div className="relative z-10 w-full max-w-[420px]">{loginCard}</div>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div className="sigol-login relative flex min-h-dvh items-stretch justify-center overflow-hidden bg-[#8A0208]">
+      <div className="sigol-login-canvas relative flex min-h-dvh w-full flex-col overflow-y-auto bg-[#C40108] text-white">
+        <header className="sigol-login-header relative overflow-hidden px-5 pb-1 pt-[max(0.55rem,env(safe-area-inset-top))] text-center">
+          <svg
+            className="pointer-events-none absolute inset-x-0 top-[26px] z-0 h-[38px] w-full"
+            viewBox="0 0 390 38"
+            aria-hidden="true"
+          >
+            <path d="M-12 24 C 62 10, 128 8, 195 12 C 262 16, 328 10, 402 22" fill="none" stroke="#F0B429" strokeWidth="6" strokeLinecap="round" />
+            <path d="M-12 30 C 70 18, 140 16, 195 19 C 250 22, 320 16, 402 28" fill="none" stroke="#E39A08" strokeWidth="3.5" strokeLinecap="round" />
+          </svg>
+          <img src="/marca/figma/logo-login-clear.png" alt="DIANA" className="relative z-10 mx-auto h-auto w-[148px] drop-shadow-[0_8px_14px_rgba(90,0,4,0.28)]" />
+          <p className="relative z-10 mt-1 text-[24px] font-extrabold leading-none tracking-tight">
+            SIGOL - <span className="text-[#FFCD0E]">DIANA</span>
+          </p>
+          <p className="relative z-10 mt-1 text-[10px] font-bold tracking-[0.18em] text-white">SISTEMA DE CONTROL LOGÍSTICO</p>
+          <p className="relative z-10 mx-auto mt-1.5 max-w-[16.5rem] text-[14px] font-semibold italic leading-snug text-white">
+            Juntos, hacemos
+            <br />
+            que la operación llegue <span className="text-[#FFCD0E]">más lejos.</span>
+          </p>
+        </header>
+
+        <div className="relative shrink-0 overflow-hidden">
+          <img src="/marca/figma/login-almacen-completo.jpg" alt="" className="h-auto w-full object-cover object-top" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#C40108] to-transparent" />
+        </div>
+
+        <div className="relative z-10 -mt-7 flex flex-1 flex-col px-4 pb-[max(5.2rem,calc(env(safe-area-inset-bottom)+4.4rem))]">
+          {loginCard}
 
           <footer className="relative mt-2.5 px-4 pb-1 text-center text-[12px] font-medium leading-snug text-white/90">
             <p>Logística más eficiente,</p>
