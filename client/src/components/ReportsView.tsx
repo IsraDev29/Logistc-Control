@@ -50,20 +50,20 @@ const reportColumns: Record<ModuleKey, string[]> = {
 function reportChart(module: ModuleKey, rows: Array<Record<string, unknown>>, from: string, to: string) {
   const monthly = (Date.parse(to) - Date.parse(from)) / 86400000 > 62;
   const metrics: Record<ModuleKey, { key: string; label: string; color: string; field?: string; divisor?: number }[]> = {
-    attendance: [{ key: "count", label: "Asistencias", color: "#2C7A9B" }],
+    attendance: [{ key: "count", label: "Asistencias", color: "#3E4A54" }],
     hino: [
-      { key: "projected", label: "Combustible proyectado (C$)", color: "#2C7A9B", field: "projectedFuelCost" },
-      { key: "executed", label: "Combustible ejecutado (C$)", color: "#F2B134", field: "executedFuelCost" },
+      { key: "projected", label: "Combustible proyectado (C$)", color: "#3E4A54", field: "projectedFuelCost" },
+      { key: "executed", label: "Combustible ejecutado (C$)", color: "#D9920B", field: "executedFuelCost" },
     ],
     delivery: [
-      { key: "presale", label: "Preventa (C$)", color: "#2C7A9B", field: "invoicedPresale" },
-      { key: "returns", label: "Devoluciones (C$)", color: "#F2B134", field: "returnAmount" },
+      { key: "presale", label: "Preventa (C$)", color: "#3E4A54", field: "invoicedPresale" },
+      { key: "returns", label: "Devoluciones (C$)", color: "#D9920B", field: "returnAmount" },
     ],
-    plans: [{ key: "count", label: "Planes", color: "#2C7A9B" }],
-    audit: [{ key: "count", label: "Eventos", color: "#2C7A9B" }],
-    employees: [{ key: "count", label: "Personal creado", color: "#2C7A9B" }],
-    catalogs: [{ key: "count", label: "Elementos modificados", color: "#2C7A9B" }],
-    parameters: [{ key: "count", label: "Parámetros modificados", color: "#2C7A9B" }],
+    plans: [{ key: "count", label: "Planes", color: "#3E4A54" }],
+    audit: [{ key: "count", label: "Eventos", color: "#3E4A54" }],
+    employees: [{ key: "count", label: "Personal creado", color: "#3E4A54" }],
+    catalogs: [{ key: "count", label: "Elementos modificados", color: "#3E4A54" }],
+    parameters: [{ key: "count", label: "Parámetros modificados", color: "#3E4A54" }],
   };
   const series = metrics[module];
   const buckets = new Map<string, ChartRow>();
@@ -121,40 +121,39 @@ export function ReportsView({ isAdmin = false }: { isAdmin?: boolean }) {
   };
 
   return <div className="space-y-6">
-    <section className="rounded-2xl bg-[#102A43] p-6 text-white">
-      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#F2B134]">Administración · Exportación</p>
-      <h2 className="mt-1 text-2xl font-extrabold">Reportes de la plataforma</h2>
-      <p className="mt-2 text-sm text-slate-300">Selecciona los módulos y el intervalo. El reporte puede imprimirse o guardarse como PDF.</p>
+    <section className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 sm:p-5">
+      <h2 className="text-[22px] font-bold text-[#1B242C]">Reportes</h2>
+      <p className="mt-1 text-[14px] text-[#3E4A54]">Selecciona los módulos y el intervalo. El reporte puede imprimirse o guardarse como PDF.</p>
     </section>
 
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm print:hidden">
+    <section className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-5 shadow-sm print:hidden">
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="text-xs font-bold text-slate-500">Desde<input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} className="mt-1 block h-10 rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
-        <label className="text-xs font-bold text-slate-500">Hasta<input type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} className="mt-1 block h-10 rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+        <label className="text-xs font-bold text-[#3E4A54]">Desde<input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} className="mt-1 block h-10 rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>
+        <label className="text-xs font-bold text-[#3E4A54]">Hasta<input type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} className="mt-1 block h-10 rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>
       </div>
       <fieldset className="mt-5">
-        <legend className="text-xs font-extrabold uppercase tracking-wider text-slate-500">Módulos incluidos</legend>
+        <legend className="text-[12px] font-bold text-[#1B242C]">Módulos incluidos</legend>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {availableModules.map((module) => <label key={module} className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 p-3 text-sm font-semibold text-[#102A43] hover:bg-slate-50"><input type="checkbox" checked={modules.includes(module)} onChange={() => toggleModule(module)} className="h-4 w-4 accent-[#2C7A9B]" />{moduleLabels[module]}</label>)}
+          {availableModules.map((module) => <label key={module} className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#D5D0C6] p-3 text-sm font-semibold text-[#1B242C] hover:bg-[#EFEBE3]"><input type="checkbox" checked={modules.includes(module)} onChange={() => toggleModule(module)} className="h-4 w-4 accent-[#3E4A54]" />{moduleLabels[module]}</label>)}
         </div>
       </fieldset>
       <div className="mt-5 flex flex-wrap gap-2">
-        <Button onClick={generate} disabled={!modules.length || !fromDate || !toDate || fromDate > toDate || generating} className="bg-[#102A43]">{generating ? "Generando…" : "Generar reporte"}</Button>
+        <Button onClick={generate} disabled={!modules.length || !fromDate || !toDate || fromDate > toDate || generating} className="min-h-11 bg-[#D9920B] text-[#1B242C] hover:bg-[#C4840A]">{generating ? "Generando…" : "Generar reporte"}</Button>
         {report && <Button onClick={exportPdf} variant="outline">Exportar PDF</Button>}
       </div>
       {error && <p className="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">No se pudo generar el reporte. {error}</p>}
     </section>
 
     {report && <div className="reports-print-area space-y-5">
-      <header className="mb-4"><h1 className="text-xl font-bold">Reporte de Logistics Control</h1><p>Período {report.fromDate} a {report.toDate}</p><p>Módulos {report.modules.map((module) => moduleLabels[module]).join(", ")}</p></header>
+      <header className="mb-4"><h1 className="text-[22px] font-bold">Reporte SIGOL · DIANA</h1><p>Período {report.fromDate} a {report.toDate}</p><p>Módulos {report.modules.map((module) => moduleLabels[module]).join(", ")}</p></header>
       {report.modules.map((module) => {
         const rows = (report.data[module] ?? []) as Array<Record<string, unknown>>;
         const columns = rows.length ? reportColumns[module].filter((key) => key in rows[0]) : [];
         const chart = reportChart(module, rows, report.fromDate, report.toDate);
-        return <section key={module} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm print:break-before-page print:rounded-none print:border-0 print:shadow-none">
-          <div className="flex justify-between bg-[#E8F0F4] px-4 py-3"><h3 className="font-extrabold text-[#102A43]">{moduleLabels[module]}</h3><span className="text-xs font-semibold text-slate-500">{rows.length} registros</span></div>
+        return <section key={module} className="overflow-hidden rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] shadow-sm print:break-before-page print:rounded-none print:border-0 print:shadow-none">
+          <div className="flex justify-between bg-[#EFEBE3] px-4 py-3"><h3 className="font-bold text-[#1B242C]">{moduleLabels[module]}</h3><span className="text-xs font-semibold text-[#3E4A54]">{rows.length} registros</span></div>
           {chart.rows.length > 0 && <div className="p-4"><OperationalChart title={moduleLabels[module]} subtitle="Evolución del período" rows={chart.rows} series={chart.series}/></div>}
-          {rows.length ? <div className="overflow-x-auto"><table className="w-full min-w-[800px] border-collapse text-left text-[10px]"><thead><tr className="border-b bg-slate-50">{columns.map((column) => <th key={column} className="px-2 py-2 font-bold text-slate-500">{columnLabels[column] ?? column}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={`${module}-${index}`} className="border-b border-slate-100">{columns.map((column) => <td key={column} className="max-w-64 px-2 py-2 align-top">{reportCell(row[column])}</td>)}</tr>)}</tbody></table></div> : <p className="p-4 text-sm text-slate-500">No hay registros en este módulo para el intervalo seleccionado.</p>}
+          {rows.length ? <div className="overflow-x-auto"><table className="ops-table w-full min-w-[800px] border-collapse text-left"><thead><tr className="border-b border-[#D5D0C6]">{columns.map((column) => <th key={column} className="px-2 py-2">{columnLabels[column] ?? column}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={`${module}-${index}`} className="border-b border-[#D5D0C6]">{columns.map((column) => <td key={column} className="max-w-64 px-2 py-2 align-top">{reportCell(row[column])}</td>)}</tr>)}</tbody></table></div> : <p className="p-4 text-sm text-[#3E4A54]">No hay registros en este módulo para el intervalo seleccionado.</p>}
         </section>;
       })}
     </div>}

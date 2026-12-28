@@ -255,67 +255,64 @@ export function HinoFleteView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-[#102A43] p-6 text-white sm:flex-row sm:items-center sm:p-7">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 text-[#1B242C] sm:flex-row sm:items-center sm:p-5">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#F2B134]">
-            Distribución · Fórmulas oficiales
-          </p>
-          <h2 className="mt-1 text-2xl font-extrabold">Distribución Hino-Flete</h2>
-          <p className="mt-2 max-w-2xl text-xs text-slate-300">
-            CPK = KM × 15.824 (Hino) o 0 (Flete) · Galones = KM / 15 · Lts = Gal × 3.7854 · Ahorro = Total Proy − CPK − Total Ejec · Mes derivado automáticamente de la fecha.
+          <h2 className="text-[22px] font-bold">Distribución Hino-Flete</h2>
+          <p className="mt-1 max-w-2xl text-[13px] text-[#3E4A54]">
+            CPK = KM × 15.824 (Hino) o 0 (Flete) · Galones = KM / 15 · Lts = Gal × 3.7854 · Ahorro = Total Proy − CPK − Total Ejec.
           </p>
         </div>
         <Button
           onClick={openCreateModal}
-          className="rounded-xl bg-[#F2B134] px-4 py-5 text-xs font-bold text-[#102A43] hover:bg-[#e5a427]"
+          className="min-h-11 rounded-xl bg-[#D9920B] px-4 text-[13px] font-bold text-[#1B242C] hover:bg-[#C4840A]"
         >
           <Plus className="mr-1.5 h-4 w-4" /> Registrar viaje
         </Button>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <Route className="h-5 w-5 text-[#2C7A9B]" />
-          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Viajes registrados</p>
-          <p className="mt-1 text-2xl font-extrabold text-[#102A43]">{trips.length}</p>
+        <div className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-5 shadow-sm">
+          <Route className="h-5 w-5 text-[#3E4A54]" />
+          <p className="mt-3 text-[12px] font-bold text-[#3E4A54]">Viajes registrados</p>
+          <p className="mt-1 text-2xl font-bold text-[#1B242C]">{trips.length}</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-5 shadow-sm">
           <CircleDollarSign className="h-5 w-5 text-emerald-600" />
-          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Ahorro neto</p>
-          <p className="mt-1 text-2xl font-extrabold text-emerald-700">{fmtMoney(totalSavings)}</p>
+          <p className="mt-3 text-[12px] font-bold text-[#3E4A54]">Ahorro neto</p>
+          <p className="mt-1 text-2xl font-bold text-emerald-700">{fmtMoney(totalSavings)}</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <Truck className="h-5 w-5 text-[#102A43]" />
-          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Proy vs Ejec</p>
-          <p className="mt-1 text-sm font-extrabold text-[#102A43]">
+        <div className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-5 shadow-sm">
+          <Truck className="h-5 w-5 text-[#1B242C]" />
+          <p className="mt-3 text-[12px] font-bold text-[#3E4A54]">Proy vs Ejec</p>
+          <p className="mt-1 text-sm font-bold text-[#1B242C]">
             {fmtMoney(totalProjected)} / {fmtMoney(totalExecuted)}
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <Fuel className="h-5 w-5 text-[#F2B134]" />
-          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Combustible ejec.</p>
-          <p className="mt-1 text-2xl font-extrabold text-[#102A43]">{totalLiters.toFixed(1)} L</p>
+        <div className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-5 shadow-sm">
+          <Fuel className="h-5 w-5 text-[#D9920B]" />
+          <p className="mt-3 text-[12px] font-bold text-[#3E4A54]">Combustible ejec.</p>
+          <p className="mt-1 text-2xl font-bold text-[#1B242C]">{totalLiters.toFixed(1)} L</p>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm print:hidden">
-        <label className="text-xs font-bold text-slate-500">Desde<input type="date" value={filters.fromDate} onChange={(e) => setFilters({ ...filters, fromDate: e.target.value })} className="mt-1 block h-9 rounded-lg border border-slate-200 px-2 text-[#102A43]" /></label>
-        <label className="text-xs font-bold text-slate-500">Hasta<input type="date" value={filters.toDate} onChange={(e) => setFilters({ ...filters, toDate: e.target.value })} className="mt-1 block h-9 rounded-lg border border-slate-200 px-2 text-[#102A43]" /></label>
-        <label className="text-xs font-bold text-slate-500">Nombre / destino<input value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} placeholder="Transportista o destino" className="mt-1 block h-9 rounded-lg border border-slate-200 px-3 text-[#102A43]" /></label>
-        <label className="text-xs font-bold text-slate-500">Ciudad<select value={filters.city} onChange={(e) => setFilters({ ...filters, city: e.target.value })} className="mt-1 block h-9 rounded-lg border border-slate-200 px-3 text-[#102A43]"><option>TODOS</option><option>MANAGUA</option><option>ESTELI</option></select></label>
-        <Button onClick={() => setPrintMode(true)} disabled={printMode} className="h-9 bg-[#102A43] text-xs">Exportar PDF del rango</Button>
+      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 shadow-sm print:hidden">
+        <label className="text-xs font-bold text-[#3E4A54]">Desde<input type="date" value={filters.fromDate} onChange={(e) => setFilters({ ...filters, fromDate: e.target.value })} className="mt-1 block h-9 rounded-lg border border-[#D5D0C6] px-2 text-[#1B242C]" /></label>
+        <label className="text-xs font-bold text-[#3E4A54]">Hasta<input type="date" value={filters.toDate} onChange={(e) => setFilters({ ...filters, toDate: e.target.value })} className="mt-1 block h-9 rounded-lg border border-[#D5D0C6] px-2 text-[#1B242C]" /></label>
+        <label className="text-xs font-bold text-[#3E4A54]">Nombre / destino<input value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} placeholder="Transportista o destino" className="mt-1 block h-9 rounded-lg border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>
+        <label className="text-xs font-bold text-[#3E4A54]">Ciudad<select value={filters.city} onChange={(e) => setFilters({ ...filters, city: e.target.value })} className="mt-1 block h-9 rounded-lg border border-[#D5D0C6] px-3 text-[#1B242C]"><option>TODOS</option><option>MANAGUA</option><option>ESTELI</option></select></label>
+        <Button variant="outline" onClick={() => setPrintMode(true)} disabled={printMode} className="h-11 border-[#D5D0C6] bg-[#F7F4EE] text-[12px] font-bold text-[#1B242C]">Exportar PDF del rango</Button>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm print:border-0 print:p-0 print:shadow-none">
+      <div className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 shadow-sm print:border-0 print:p-0 print:shadow-none">
         <p className="mb-3 hidden text-sm font-bold print:block">Reporte Hino-Flete · {filters.fromDate || "Inicio"} a {filters.toDate || "Hoy"} · Ciudad: {filters.city}</p>
-        {tripsQuery.isLoading && <p className="p-4 text-sm text-slate-500">Cargando viajes…</p>}
+        {tripsQuery.isLoading && <p className="p-4 text-sm text-[#3E4A54]">Cargando viajes…</p>}
         {tripsQuery.isError && <p className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">No se pudieron cargar los viajes. <button className="font-bold underline" onClick={() => tripsQuery.refetch()}>Reintentar</button></p>}
         {deleteMutation.error && <p className="mb-3 rounded-lg bg-rose-50 p-3 text-xs font-semibold text-rose-700">No se pudo eliminar el viaje: {deleteMutation.error.message}</p>}
-        {!tripsQuery.isLoading && !tripsQuery.isError && trips.length === 0 && <p className="p-4 text-sm text-slate-500">No hay viajes para los filtros seleccionados.</p>}
+        {!tripsQuery.isLoading && !tripsQuery.isError && trips.length === 0 && <p className="p-4 text-[14px] text-[#3E4A54]">No hay viajes{filters.fromDate || filters.toDate || filters.search || filters.city !== "TODOS" ? ` para ciudad ${filters.city}, desde ${filters.fromDate || "el inicio"} hasta ${filters.toDate || "hoy"}${filters.search ? ` y búsqueda “${filters.search}”` : ""}` : ""}. {(filters.fromDate || filters.toDate || filters.search || filters.city !== "TODOS") && <button type="button" className="ml-2 font-bold text-[#1B242C] underline" onClick={() => setFilters({ fromDate: "", toDate: "", search: "", city: "TODOS" })}>Limpiar filtros</button>}</p>}
         <TablePagination page={page} onPageChange={setPage} hasNext={trips.length >= 200} loading={tripsQuery.isFetching} />
-        <div className="overflow-x-auto print:overflow-visible"><table className="w-full min-w-[1500px] text-left text-xs">
+        <div className="max-h-[calc(100dvh-18rem)] overflow-auto print:max-h-none print:overflow-visible"><table className="ops-table w-full min-w-[1500px] text-left">
           <thead>
-            <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <tr className="border-b border-[#D5D0C6]">
               <th className="px-3 py-3">Fecha</th>
               <th className="px-3 py-3">Mes</th>
               <th className="px-3 py-3">Ciudad</th>
@@ -335,19 +332,19 @@ export function HinoFleteView() {
               <th className="px-3 py-3">Acciones</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[#E7E1D6]">
             {trips.map((t) => (
-              <tr key={t.id} className="hover:bg-slate-50">
+              <tr key={t.id} className="hover:bg-[#EFEBE3]">
                 <td className="px-3 py-3">
-                  <p className="font-bold text-[#102A43]">{t.date}</p>
+                  <p className="font-bold text-[#1B242C]">{t.date}</p>
                 </td>
                 <td className="px-3 py-3 font-semibold">{t.month}</td>
                 <td className="px-3 py-3 font-semibold">{t.cd}</td>
                 <td className="px-3 py-3 font-mono">{t.account}</td>
                 <td className="px-3 py-3 font-semibold">{t.unitType}</td>
                 <td className="px-3 py-3">
-                  <p className="font-semibold text-[#102A43]">{t.destination}</p>
-                  <p className="text-[10px] text-slate-400">{t.management} · {t.carrierName}{t.invoiceNumber && t.invoiceNumber !== "N/A" ? ` · Fact. ${t.invoiceNumber}` : ""}</p>
+                  <p className="font-semibold text-[#1B242C]">{t.destination}</p>
+                  <p className="text-[10px] text-[#3E4A54]">{t.management} · {t.carrierName}{t.invoiceNumber && t.invoiceNumber !== "N/A" ? ` · Fact. ${t.invoiceNumber}` : ""}</p>
                 </td>
                 <td className="px-3 py-3 font-semibold">{t.km}</td>
                 <td className="px-3 py-3">{fmtMoney(t.cpk)}</td>
@@ -373,29 +370,29 @@ export function HinoFleteView() {
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#102A43]/55 p-4 backdrop-blur-sm">
-          <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1B242C]/45 p-4 backdrop-blur-sm">
+          <div className="sigol-glass-sheet max-h-[90dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-3xl p-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-[#102A43]">{editingId ? "Corregir viaje Hino-Flete" : "Registrar viaje Hino-Flete"}</h3>
-              <button onClick={closeModal} aria-label="Cerrar formulario" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
+              <h3 className="text-lg font-bold text-[#1B242C]">{editingId ? "Corregir viaje Hino-Flete" : "Registrar viaje Hino-Flete"}</h3>
+              <button onClick={closeModal} aria-label="Cerrar formulario" className="rounded-lg p-1.5 text-[#3E4A54] hover:bg-[#EFEBE3]">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 text-xs">
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 Fecha
-                <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+                <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" />
               </label>
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 Unidad
-                <select value={form.unitType} onChange={(e) => handleUnitTypeChange(e.target.value as "Hino" | "Flete")} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]">
+                <select value={form.unitType} onChange={(e) => handleUnitTypeChange(e.target.value as "Hino" | "Flete")} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]">
                   <option value="Hino">Hino (flota propia)</option>
                   <option value="Flete">Flete (externo)</option>
                 </select>
               </label>
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 Destino
-                <input list="hino-destinations" value={form.destination} onChange={(e) => handleDestinationChange(e.target.value)} placeholder="Selecciona o escribe el destino" className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+                <input list="hino-destinations" value={form.destination} onChange={(e) => handleDestinationChange(e.target.value)} placeholder="Selecciona o escribe el destino" className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" />
                 <datalist id="hino-destinations">{destinationOptions.map((entry) => <option key={entry.key} value={entry.name}>{entry.label}</option>)}</datalist>
                 {matchedPreset && (
                   <span className="mt-1 block text-[10px] font-semibold text-emerald-700">
@@ -403,41 +400,41 @@ export function HinoFleteView() {
                   </span>
                 )}
               </label>
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 Kilómetros (KM)
-                <input type="number" value={form.km} onChange={(e) => setForm({ ...form, km: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+                <input type="number" value={form.km} onChange={(e) => setForm({ ...form, km: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" />
               </label>
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 Gestión
-                <select value={form.management} onChange={(e) => setForm({ ...form, management: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]">
+                <select value={form.management} onChange={(e) => setForm({ ...form, management: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]">
                   {managementEntries.length ? managementEntries.map((entry) => <option key={entry.id} value={entry.name}>{entry.name}</option>) : <><option>Norte Cross Docking</option><option>Cross Docking</option><option>Operador Independiente</option><option>Centralizado</option></>}
                 </select>
               </label>
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 Estado
-                <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as "EJECUTADO" | "PROVISION" })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]">
+                <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as "EJECUTADO" | "PROVISION" })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]">
                   <option value="EJECUTADO">EJECUTADO</option>
                   <option value="PROVISION">PROVISION</option>
                 </select>
               </label>
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 Litros proyectados
-                <input type="number" value={form.projectedLiters} onChange={(e) => setForm({ ...form, projectedLiters: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+                <input type="number" value={form.projectedLiters} onChange={(e) => setForm({ ...form, projectedLiters: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" />
               </label>
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 Flete proyectado (C$)
-                <input type="number" value={form.projectedFreightCost} onChange={(e) => setForm({ ...form, projectedFreightCost: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+                <input type="number" value={form.projectedFreightCost} onChange={(e) => setForm({ ...form, projectedFreightCost: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" />
               </label>
-              <label className="font-bold text-slate-500 sm:col-span-2">
+              <label className="font-bold text-[#3E4A54] sm:col-span-2">
                 Flete ejecutado (C$)
-                <input type="number" value={form.executedFreightCost} onChange={(e) => setForm({ ...form, executedFreightCost: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+                <input type="number" value={form.executedFreightCost} onChange={(e) => setForm({ ...form, executedFreightCost: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" />
               </label>
-              <label className="font-bold text-slate-500">{form.unitType === "Hino" ? "Litros ejecutados (por KM)" : "Litros ejecutados"}<input type="number" min="0" step="any" readOnly={form.unitType === "Hino"} value={form.unitType === "Hino" ? previewExecutedLiters : form.executedLiters ?? ""} onChange={(e) => setForm({ ...form, executedLiters: e.target.value === "" ? null : Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43] read-only:bg-slate-100" /></label>
-              <label className="font-bold text-slate-500">Transportista<input value={form.carrierName} onChange={(e) => setForm({ ...form, carrierName: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
-              <label className="font-bold text-slate-500">Factura<input value={form.invoiceNumber} onChange={(e) => setForm({ ...form, invoiceNumber: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
-              <label className="font-bold text-slate-500 sm:col-span-2">Observaciones<input value={form.observations} onChange={(e) => setForm({ ...form, observations: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
+              <label className="font-bold text-[#3E4A54]">{form.unitType === "Hino" ? "Litros ejecutados (por KM)" : "Litros ejecutados"}<input type="number" min="0" step="any" readOnly={form.unitType === "Hino"} value={form.unitType === "Hino" ? previewExecutedLiters : form.executedLiters ?? ""} onChange={(e) => setForm({ ...form, executedLiters: e.target.value === "" ? null : Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C] read-only:bg-[#EFEBE3]" /></label>
+              <label className="font-bold text-[#3E4A54]">Transportista<input value={form.carrierName} onChange={(e) => setForm({ ...form, carrierName: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>
+              <label className="font-bold text-[#3E4A54]">Factura<input value={form.invoiceNumber} onChange={(e) => setForm({ ...form, invoiceNumber: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>
+              <label className="font-bold text-[#3E4A54] sm:col-span-2">Observaciones<input value={form.observations} onChange={(e) => setForm({ ...form, observations: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>
             </div>
-            <div className="mt-4 grid gap-2 rounded-xl bg-[#F6F8FA] p-3 text-xs sm:grid-cols-3">
+            <div className="mt-4 grid gap-2 rounded-xl bg-[#F7F4EE] p-3 text-xs sm:grid-cols-3">
               <p>Mes: <b>{previewMonth}</b></p><p>Ciudad: <b>{previewAccount.cd}</b></p><p>Cuenta: <b>{previewAccount.account}</b></p>
               <p>CPK: <b>{fmtMoney(preview.cpk)}</b></p><p>Galones: <b>{preview.gallons.toFixed(2)}</b></p><p>Lts (KM): <b>{preview.liters.toFixed(2)} L</b></p>
               <p>Comb. proy.: <b>{fmtMoney(preview.projectedFuelCost)}</b></p><p>Comb. ejec.: <b>{fmtMoney(preview.executedFuelCost)}</b></p><p>Precio/litro: <b>{fmtMoney(fuelPrice)}</b></p>
@@ -446,7 +443,7 @@ export function HinoFleteView() {
             {modalError && <p className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">{modalError}</p>}
             <div className="mt-5 flex justify-end gap-2">
               <Button variant="ghost" onClick={closeModal}>Cancelar</Button>
-              <Button onClick={() => editingId ? updateMutation.mutate({ ...form, id: editingId }) : createMutation.mutate(form)} disabled={createMutation.isPending || updateMutation.isPending} className="bg-[#102A43] hover:bg-[#183B5A]">
+              <Button onClick={() => editingId ? updateMutation.mutate({ ...form, id: editingId }) : createMutation.mutate(form)} disabled={createMutation.isPending || updateMutation.isPending} className="bg-[#D9920B] text-[#1B242C] hover:bg-[#C4840A]">
                 <Check className="mr-1.5 h-4 w-4" /> {editingId ? "Guardar corrección" : "Guardar viaje"}
               </Button>
             </div>
@@ -622,19 +619,16 @@ export function EfectividadView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-[#102A43] p-6 text-white sm:flex-row sm:items-center sm:p-7">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 text-[#1B242C] sm:flex-row sm:items-center sm:p-5">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#F2B134]">
-            KPIs de Efectividad · Hoja INFO & Resumen Canales
-          </p>
-          <h2 className="mt-1 text-2xl font-extrabold">Efectividad de entrega y rentabilidad</h2>
-          <p className="mt-2 max-w-2xl text-xs text-slate-300">
-            Incluye corrección de FLETE/FURGON (sin CPK HINO), viáticos (&lt;= 06:00 / &gt;= 18:00), protección contra división por cero y cálculo ponderado por canal.
+          <h2 className="text-[22px] font-bold">Efectividad de entrega y rentabilidad</h2>
+          <p className="mt-1 max-w-2xl text-[13px] text-[#3E4A54]">
+            Flete y furgón sin CPK Hino. Viáticos hasta las 06:00 y desde las 18:00.
           </p>
         </div>
         <Button
           onClick={() => { createMutation.reset(); updateMutation.reset(); setEditingId(null); setEditingGroup(false); setForm((current) => ({ ...current, sharedWithId: undefined, capacity: current.unitCapacity, driverCount: 1, assistantCount: 2 })); setOpen(true); }}
-          className="rounded-xl bg-[#F2B134] px-4 py-5 text-xs font-bold text-[#102A43] hover:bg-[#e5a427]"
+          className="min-h-11 rounded-xl bg-[#D9920B] px-4 text-[13px] font-bold text-[#1B242C] hover:bg-[#C4840A]"
         >
           <Plus className="mr-1.5 h-4 w-4" /> Registrar ruta
         </Button>
@@ -642,25 +636,25 @@ export function EfectividadView() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {kpiCards.map(({ label, value, note, icon: Icon }) => (
-          <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div key={label} className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{label}</p>
-              <Icon className="h-4 w-4 text-[#2C7A9B]" />
+              <p className="text-[12px] font-bold text-[#3E4A54]">{label}</p>
+              <Icon className="h-4 w-4 text-[#3E4A54]" />
             </div>
-            <p className="mt-2 text-2xl font-extrabold text-[#102A43]">{value}</p>
-            <p className="mt-1 text-[11px] text-slate-500">{note}</p>
+            <p className="mt-2 text-2xl font-bold text-[#1B242C]">{value}</p>
+            <p className="mt-1 text-[11px] text-[#3E4A54]">{note}</p>
           </div>
         ))}
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h3 className="text-sm font-extrabold uppercase tracking-wider text-[#102A43]">
+      <div className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-5 shadow-sm">
+        <h3 className="text-sm font-bold uppercase tracking-wider text-[#1B242C]">
           Comparativo ponderado por canal (Resumen Canales)
         </h3>
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[780px] text-left text-xs">
+          <table className="ops-table w-full min-w-[780px] text-left">
             <thead>
-              <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <tr className="border-b border-[#D5D0C6]">
                 <th className="px-3 py-2.5">Canal</th>
                 <th className="px-3 py-2.5">Viajes</th>
                 <th className="px-3 py-2.5">TruckFill</th>
@@ -672,10 +666,10 @@ export function EfectividadView() {
                 <th className="px-3 py-2.5">Costo x Envío</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#E7E1D6]">
               {channels.map((c) => (
                 <tr key={c.channel}>
-                  <td className="px-3 py-3 font-bold text-[#102A43]">{c.channel}</td>
+                  <td className="px-3 py-3 font-bold text-[#1B242C]">{c.channel}</td>
                   <td className="px-3 py-3">{c.trips}</td>
                   <td className="px-3 py-3 font-semibold">{fmtPct(c.truckFill)}</td>
                   <td className="px-3 py-3">{fmtMoney(c.sales)}</td>
@@ -691,21 +685,21 @@ export function EfectividadView() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm print:hidden">
-        <label className="text-xs font-bold text-slate-500">Desde<input type="date" value={filters.fromDate} onChange={(e) => setFilters({ ...filters, fromDate: e.target.value })} className="mt-1 block h-9 rounded-lg border border-slate-200 px-2 text-[#102A43]" /></label>
-        <label className="text-xs font-bold text-slate-500">Hasta<input type="date" value={filters.toDate} onChange={(e) => setFilters({ ...filters, toDate: e.target.value })} className="mt-1 block h-9 rounded-lg border border-slate-200 px-2 text-[#102A43]" /></label>
-        <label className="text-xs font-bold text-slate-500">Nombre / ruta / destino<input value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} className="mt-1 block h-9 rounded-lg border border-slate-200 px-3 text-[#102A43]" /></label>
-        <Button onClick={() => setPrintMode(true)} disabled={printMode} className="h-9 bg-[#102A43] text-xs">Exportar PDF del rango</Button>
+      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 shadow-sm print:hidden">
+        <label className="text-xs font-bold text-[#3E4A54]">Desde<input type="date" value={filters.fromDate} onChange={(e) => setFilters({ ...filters, fromDate: e.target.value })} className="mt-1 block h-9 rounded-lg border border-[#D5D0C6] px-2 text-[#1B242C]" /></label>
+        <label className="text-xs font-bold text-[#3E4A54]">Hasta<input type="date" value={filters.toDate} onChange={(e) => setFilters({ ...filters, toDate: e.target.value })} className="mt-1 block h-9 rounded-lg border border-[#D5D0C6] px-2 text-[#1B242C]" /></label>
+        <label className="text-xs font-bold text-[#3E4A54]">Nombre / ruta / destino<input value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} className="mt-1 block h-9 rounded-lg border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>
+        <Button variant="outline" onClick={() => setPrintMode(true)} disabled={printMode} className="h-11 border-[#D5D0C6] bg-[#F7F4EE] text-[12px] font-bold text-[#1B242C]">Exportar PDF del rango</Button>
       </div>
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm print:border-0 print:p-0 print:shadow-none">
+      <div className="rounded-2xl border border-[#D5D0C6] bg-[#F7F4EE] p-4 shadow-sm print:border-0 print:p-0 print:shadow-none">
         <p className="mb-3 hidden text-sm font-bold print:block">Reporte de efectividad · {filters.fromDate || "Inicio"} a {filters.toDate || "Hoy"}</p>
-        {routesQuery.isLoading && <p className="p-4 text-sm text-slate-500">Cargando rutas…</p>}
+        {routesQuery.isLoading && <p className="p-4 text-sm text-[#3E4A54]">Cargando rutas…</p>}
         {routesQuery.isError && <p className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">No se pudieron cargar las rutas. <button className="font-bold underline" onClick={() => routesQuery.refetch()}>Reintentar</button></p>}
-        {!routesQuery.isLoading && !routesQuery.isError && routes.length === 0 && <p className="p-4 text-sm text-slate-500">No hay rutas para los filtros seleccionados.</p>}
+        {!routesQuery.isLoading && !routesQuery.isError && routes.length === 0 && <p className="p-4 text-[14px] text-[#3E4A54]">No hay rutas{filters.fromDate || filters.toDate || filters.search ? ` desde ${filters.fromDate || "el inicio"} hasta ${filters.toDate || "hoy"}${filters.search ? ` y búsqueda “${filters.search}”` : ""}` : ""}. {(filters.fromDate || filters.toDate || filters.search) && <button type="button" className="ml-2 font-bold text-[#1B242C] underline" onClick={() => setFilters({ fromDate: "", toDate: "", search: "" })}>Limpiar filtros</button>}</p>}
         <TablePagination page={page} onPageChange={setPage} hasNext={routes.length >= 200} loading={routesQuery.isFetching} />
-        <div className="overflow-x-auto print:overflow-visible"><table className="w-full min-w-[1900px] text-left text-xs">
+        <div className="max-h-[calc(100dvh-18rem)] overflow-auto print:max-h-none print:overflow-visible"><table className="ops-table w-full min-w-[1900px] text-left">
           <thead>
-            <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <tr className="border-b border-[#D5D0C6]">
               <th className="px-3 py-3">Fecha / Sem</th>
               <th className="px-3 py-3">CD / Canal</th>
               <th className="px-3 py-3">Unidad</th>
@@ -727,19 +721,19 @@ export function EfectividadView() {
               <th className="px-3 py-3">Acciones</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[#E7E1D6]">
             {routes.map((r) => (
-              <tr key={r.id} className="hover:bg-slate-50">
+              <tr key={r.id} className="hover:bg-[#EFEBE3]">
                 <td className="px-3 py-3">
-                  <p className="font-bold text-[#102A43]">{r.date}</p>
-                  <p className="text-[10px] text-slate-400">Sem {r.week}</p>
+                  <p className="font-bold text-[#1B242C]">{r.date}</p>
+                  <p className="text-[10px] text-[#3E4A54]">Sem {r.week}</p>
                 </td>
                 <td className="px-3 py-3">
                   <p className="font-semibold">{r.cd}</p>
-                  <p className="text-[10px] text-slate-400">{r.channel}</p>
+                  <p className="text-[10px] text-[#3E4A54]">{r.channel}</p>
                 </td>
-                <td className="px-3 py-3 font-semibold text-[#102A43]">{r.truckType} · {r.deliveryGroup}<p className="text-[10px] text-slate-500">{fmtMoney(r.capacity)}{r.capacityGroupId ? " · Compartida" : ""}</p><p className="text-[10px] text-slate-500">{r.driverCount} conductor(es) · {r.assistantCount} auxiliar(es)</p></td>
-                <td className="px-3 py-3 font-bold text-[#102A43]">{r.hhRoute}</td>
+                <td className="px-3 py-3 font-semibold text-[#1B242C]">{r.truckType} · {r.deliveryGroup}<p className="text-[10px] text-[#3E4A54]">{fmtMoney(r.capacity)}{r.capacityGroupId ? " · Compartida" : ""}</p><p className="text-[10px] text-[#3E4A54]">{r.driverCount} conductor(es) · {r.assistantCount} auxiliar(es)</p></td>
+                <td className="px-3 py-3 font-bold text-[#1B242C]">{r.hhRoute}</td>
                 <td className="px-3 py-3">{r.destination}</td>
                 <td className="px-3 py-3 font-mono">{r.presaleCode}</td>
                 <td className="px-3 py-3">{formatMinutesToDuration(r.totalMinutes)}</td>
@@ -747,21 +741,21 @@ export function EfectividadView() {
                 <td className="px-3 py-3">{r.litersPerKm.toFixed(4)} L/km</td>
                 <td className="px-3 py-3">{fmtMoney(r.cpkFreightCost)}</td>
                 <td className="px-3 py-3"><p>D {fmtMoney(r.breakfastAllowance)}</p><p>C {fmtMoney(r.dinnerAllowance)}</p></td>
-                <td className="px-3 py-3"><p>{formatMinutesToDuration(r.overtimeMinutes)}</p><p className="text-[10px] text-slate-500">{fmtMoney(r.overtimeCost)}</p></td>
+                <td className="px-3 py-3"><p>{formatMinutesToDuration(r.overtimeMinutes)}</p><p className="text-[10px] text-[#3E4A54]">{fmtMoney(r.overtimeCost)}</p></td>
                 <td className="px-3 py-3 font-semibold">{fmtMoney(r.invoicedPresale)}</td>
                 <td className="px-3 py-3">
                   <p className="font-semibold text-rose-600">{fmtMoney(r.returnAmount)}</p>
-                  <p className="text-[10px] text-slate-400">{r.returnReasonCode} · {r.returnConcept}</p>
+                  <p className="text-[10px] text-[#3E4A54]">{r.returnReasonCode} · {r.returnConcept}</p>
                 </td>
                 <td className="px-3 py-3">
                   <span className="font-bold text-emerald-700">{fmtPct(r.deliveryEffectiveness)}</span> ·{" "}
                   <span>{fmtPct(r.otif)}</span> ·{" "}
-                  <span className="text-slate-500">{fmtPct(r.capacityPct)}</span>
+                  <span className="text-[#3E4A54]">{fmtPct(r.capacityPct)}</span>
                 </td>
                 <td className="px-3 py-3 font-semibold">{fmtMoney(r.totalRouteCost)}</td>
-                <td className="px-3 py-3 font-bold text-[#2C7A9B]">{fmtMoney(r.profitabilityPerKm)}</td>
+                <td className="px-3 py-3 font-bold text-[#3E4A54]">{fmtMoney(r.profitabilityPerKm)}</td>
                 <td className="px-3 py-3">
-                  <Badge className="bg-slate-100 text-[#102A43]">{r.profitabilityStatus || "SIN KM"}</Badge>
+                  <Badge className="bg-[#EFEBE3] text-[#1B242C]">{r.profitabilityStatus || "SIN KM"}</Badge>
                 </td>
                 <td className="whitespace-nowrap px-3 py-3"><button title="Corregir ruta" className="mr-2 rounded p-1 text-sky-700 hover:bg-sky-50" onClick={() => { createMutation.reset(); updateMutation.reset(); setEditingId(r.id); setEditingGroup(Boolean(r.capacityGroupId)); setForm({ date: r.date, cd: r.cd, deliveryGroup: r.deliveryGroup, driverCount: r.driverCount, assistantCount: r.assistantCount, truckType: r.truckType as typeof form.truckType, capacity: r.capacity, unitCapacity: r.unitCapacity ?? r.capacity, sharedWithId: undefined, hhRoute: r.hhRoute, channel: r.channel, invoicedPresale: r.invoicedPresale, presaleCode: r.presaleCode, destination: r.destination, clientsCount: r.clientsCount, routeStart: r.routeStart ?? "", routeEnd: r.routeEnd ?? "", km: r.km, externalFreightCost: ["FLETE", "FURGON"].includes(r.truckType) ? r.cpkFreightCost : 0, returnAmount: r.returnAmount, returnReasonCode: r.returnReasonCode, returnConcept: r.returnConcept, returnArea: r.returnArea, completeDeliveries: r.completeDeliveries }); setOpen(true); }}><Pencil className="h-4 w-4" /></button><button title="Eliminar ruta" className="rounded p-1 text-rose-700 hover:bg-rose-50" onClick={() => { if (confirm(`¿Eliminar la ruta ${r.destination} del ${r.date}?`)) deleteMutation.mutate({ id: r.id }); }}><Trash2 className="h-4 w-4" /></button></td>
               </tr>
@@ -771,20 +765,20 @@ export function EfectividadView() {
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#102A43]/55 p-4 backdrop-blur-sm">
-          <div className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1B242C]/45 p-4 backdrop-blur-sm">
+          <div className="sigol-glass-sheet max-h-[90dvh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-3xl p-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-[#102A43]">{editingId ? "Corregir ruta de efectividad" : "Registrar ruta de efectividad"}</h3>
-              <button onClick={closeDeliveryModal} aria-label="Cerrar formulario" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
+              <h3 className="text-lg font-bold text-[#1B242C]">{editingId ? "Corregir ruta de efectividad" : "Registrar ruta de efectividad"}</h3>
+              <button onClick={closeDeliveryModal} aria-label="Cerrar formulario" className="rounded-lg p-1.5 text-[#3E4A54] hover:bg-[#EFEBE3]">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3 text-xs">
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 Fecha
-                <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+                <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" />
               </label>
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 Grupo de reparto
                 <input
                   list="delivery-groups"
@@ -792,7 +786,7 @@ export function EfectividadView() {
                   onChange={(e) => handleDeliveryGroupChange(e.target.value)}
                   onBlur={handleDeliveryGroupBlur}
                   placeholder="Selecciona o escribe el transportista"
-                  className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]"
+                  className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]"
                 />
                 <datalist id="delivery-groups">
                   {deliveryGroupOptions.map((name) => {
@@ -807,69 +801,69 @@ export function EfectividadView() {
                   </span>
                 )}
               </label>
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 Centro de distribución
-                <select value={form.cd} onChange={(e) => handleCdChange(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]">
+                <select value={form.cd} onChange={(e) => handleCdChange(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]">
                   <option value="DISMANA">DISMANA</option>
                   <option value="ESTELI">ESTELI</option>
                   {!["DISMANA", "ESTELI"].includes(form.cd) && <option value={form.cd}>{form.cd}</option>}
                 </select>
               </label>
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 Canal
-                <select value={form.channel} onChange={(e) => setForm({ ...form, channel: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]">
+                <select value={form.channel} onChange={(e) => setForm({ ...form, channel: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]">
                   <option>MAYOREO</option>
                   <option>MODERNO</option>
                   <option>OPERADORES</option>
                 </select>
               </label>
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 Camión
-                <select value={form.truckType} onChange={(e) => { const truckType = e.target.value as typeof form.truckType; const capacity = TRUCK_CAPACITIES[truckType] ?? 350000; setForm({ ...form, truckType, capacity, unitCapacity: capacity, sharedWithId: undefined }); }} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]">
+                <select value={form.truckType} onChange={(e) => { const truckType = e.target.value as typeof form.truckType; const capacity = TRUCK_CAPACITIES[truckType] ?? 350000; setForm({ ...form, truckType, capacity, unitCapacity: capacity, sharedWithId: undefined }); }} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]">
                   {(unitEntries.length ? unitEntries.map((entry) => entry.code.toUpperCase()) : ["HINO", "ISUZU", "JAC", "FLETE", "FURGON"]).map((unit) => <option key={unit} value={unit}>{unit}</option>)}
                 </select>
               </label>
-              {!editingGroup && <label className="font-bold text-slate-500">Compartir unidad con otra ruta<select value={form.sharedWithId ?? ""} onChange={(e) => { const linked = candidates.find((row) => row.id === Number(e.target.value)); const unitCapacity = linked?.unitCapacity ?? linked?.capacity ?? form.unitCapacity; setForm({ ...form, sharedWithId: linked?.id, unitCapacity, capacity: linked ? unitCapacity / 2 : unitCapacity, ...(linked ? { driverCount: 0, assistantCount: 0 } : { driverCount: 1, assistantCount: 2 }) }); }} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]"><option value="">Unidad independiente</option>{candidates.map((row) => <option key={row.id} value={row.id}>{row.deliveryGroup} · {row.channel} · {row.hhRoute}</option>)}</select></label>}
-              <label className="font-bold text-slate-500">Capacidad real de la unidad (C$)<input type="number" min="1" value={form.unitCapacity} onChange={(e) => { const unitCapacity = Number(e.target.value); setForm({ ...form, unitCapacity, capacity: form.sharedWithId || editingGroup ? Math.min(form.capacity, unitCapacity) : unitCapacity }); }} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
-              {(form.sharedWithId || editingGroup || (editingId && form.capacity !== form.unitCapacity)) && <label className="font-bold text-slate-500">Capacidad de este canal (C$)<input type="number" min="0" max={form.unitCapacity} value={form.capacity} onChange={(e) => setForm({ ...form, capacity: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /><span className="mt-1 block text-xs text-slate-500">{form.sharedWithId || editingGroup ? `El otro canal recibe C$ ${(form.unitCapacity - form.capacity).toLocaleString("es-NI")}.` : "Capacidad histórica sin una segunda ruta vinculada."}</span></label>}
-              <label className="font-bold text-slate-500">
+              {!editingGroup && <label className="font-bold text-[#3E4A54]">Compartir unidad con otra ruta<select value={form.sharedWithId ?? ""} onChange={(e) => { const linked = candidates.find((row) => row.id === Number(e.target.value)); const unitCapacity = linked?.unitCapacity ?? linked?.capacity ?? form.unitCapacity; setForm({ ...form, sharedWithId: linked?.id, unitCapacity, capacity: linked ? unitCapacity / 2 : unitCapacity, ...(linked ? { driverCount: 0, assistantCount: 0 } : { driverCount: 1, assistantCount: 2 }) }); }} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]"><option value="">Unidad independiente</option>{candidates.map((row) => <option key={row.id} value={row.id}>{row.deliveryGroup} · {row.channel} · {row.hhRoute}</option>)}</select></label>}
+              <label className="font-bold text-[#3E4A54]">Capacidad real de la unidad (C$)<input type="number" min="1" value={form.unitCapacity} onChange={(e) => { const unitCapacity = Number(e.target.value); setForm({ ...form, unitCapacity, capacity: form.sharedWithId || editingGroup ? Math.min(form.capacity, unitCapacity) : unitCapacity }); }} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>
+              {(form.sharedWithId || editingGroup || (editingId && form.capacity !== form.unitCapacity)) && <label className="font-bold text-[#3E4A54]">Capacidad de este canal (C$)<input type="number" min="0" max={form.unitCapacity} value={form.capacity} onChange={(e) => setForm({ ...form, capacity: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" /><span className="mt-1 block text-xs text-[#3E4A54]">{form.sharedWithId || editingGroup ? `El otro canal recibe C$ ${(form.unitCapacity - form.capacity).toLocaleString("es-NI")}.` : "Capacidad histórica sin una segunda ruta vinculada."}</span></label>}
+              <label className="font-bold text-[#3E4A54]">
                 Preventa facturada (C$)
-                <input type="number" value={form.invoicedPresale} onChange={(e) => setForm({ ...form, invoicedPresale: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+                <input type="number" value={form.invoicedPresale} onChange={(e) => setForm({ ...form, invoicedPresale: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" />
               </label>
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 Devolución (C$)
-                <input type="number" value={form.returnAmount} onChange={(e) => setForm({ ...form, returnAmount: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+                <input type="number" value={form.returnAmount} onChange={(e) => setForm({ ...form, returnAmount: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" />
               </label>
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 KM recorridos
-                <input type="number" value={form.km} onChange={(e) => setForm({ ...form, km: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+                <input type="number" value={form.km} onChange={(e) => setForm({ ...form, km: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" />
               </label>
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 Clientes
-                <input type="number" value={form.clientsCount} onChange={(e) => setForm({ ...form, clientsCount: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+                <input type="number" value={form.clientsCount} onChange={(e) => setForm({ ...form, clientsCount: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" />
               </label>
-              <label className="font-bold text-slate-500">
+              <label className="font-bold text-[#3E4A54]">
                 Entregas completas
-                <input type="number" value={form.completeDeliveries} onChange={(e) => setForm({ ...form, completeDeliveries: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" />
+                <input type="number" value={form.completeDeliveries} onChange={(e) => setForm({ ...form, completeDeliveries: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" />
               </label>
-              <label className="font-bold text-slate-500">Destino del catálogo<select value="" onChange={(e) => { const entry = destinationEntries.find((item) => item.code === e.target.value); if (!entry) return; const route = /^([A-Z0-9]+)-R\d+$/.exec(entry.code); setForm({ ...form, destination: entry.name, ...(route ? { presaleCode: route[1] } : {}), ...(entry.numericValue !== null && entry.numericValue !== undefined ? { km: entry.numericValue } : {}) }); }} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]"><option value="">Seleccionar destino</option>{destinationEntries.map((entry) => <option key={entry.id} value={entry.code}>{entry.code} · {entry.name}</option>)}</select></label><label className="font-bold text-slate-500">Destino<input value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
-              <label className="font-bold text-slate-500">Código de HH<input value={form.hhRoute} onChange={(e) => setForm({ ...form, hhRoute: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
-              <label className="font-bold text-slate-500">Código de preventa<input value={form.presaleCode} onChange={(e) => setForm({ ...form, presaleCode: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
-              <label className="font-bold text-slate-500">Conductores<input type="number" min="0" disabled={Boolean(form.sharedWithId)} value={form.sharedWithId ? 0 : form.driverCount} onChange={(e) => setForm({ ...form, driverCount: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
-              <label className="font-bold text-slate-500">Auxiliares<input type="number" min="0" disabled={Boolean(form.sharedWithId)} value={form.sharedWithId ? 0 : form.assistantCount} onChange={(e) => setForm({ ...form, assistantCount: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
-              <label className="font-bold text-slate-500">Código motivo devolución<input list="return-reasons" value={form.returnReasonCode} onChange={(e) => { const entry = returnReasonEntries.find((item) => item.code === e.target.value); setForm({ ...form, returnReasonCode: e.target.value, ...(entry ? { returnConcept: entry.name, returnArea: entry.description ?? form.returnArea } : {}) }); }} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /><datalist id="return-reasons">{returnReasonEntries.map((entry) => <option key={entry.id} value={entry.code}>{entry.name}</option>)}</datalist></label>
-              <label className="font-bold text-slate-500">Concepto devolución<input value={form.returnConcept} onChange={(e) => setForm({ ...form, returnConcept: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
-              <label className="font-bold text-slate-500">Área de devolución<input value={form.returnArea} onChange={(e) => setForm({ ...form, returnArea: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>
-              {(["FLETE", "FURGON"].includes(form.truckType)) && <label className="font-bold text-slate-500">Costo de flete externo<input type="number" min="0" value={form.externalFreightCost} onChange={(e) => setForm({ ...form, externalFreightCost: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[#102A43]" /></label>}
-              <label className="font-bold text-slate-500 sm:col-span-2">
+              <label className="font-bold text-[#3E4A54]">Destino del catálogo<select value="" onChange={(e) => { const entry = destinationEntries.find((item) => item.code === e.target.value); if (!entry) return; const route = /^([A-Z0-9]+)-R\d+$/.exec(entry.code); setForm({ ...form, destination: entry.name, ...(route ? { presaleCode: route[1] } : {}), ...(entry.numericValue !== null && entry.numericValue !== undefined ? { km: entry.numericValue } : {}) }); }} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]"><option value="">Seleccionar destino</option>{destinationEntries.map((entry) => <option key={entry.id} value={entry.code}>{entry.code} · {entry.name}</option>)}</select></label><label className="font-bold text-[#3E4A54]">Destino<input value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>
+              <label className="font-bold text-[#3E4A54]">Código de HH<input value={form.hhRoute} onChange={(e) => setForm({ ...form, hhRoute: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>
+              <label className="font-bold text-[#3E4A54]">Código de preventa<input value={form.presaleCode} onChange={(e) => setForm({ ...form, presaleCode: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>
+              <label className="font-bold text-[#3E4A54]">Conductores<input type="number" min="0" disabled={Boolean(form.sharedWithId)} value={form.sharedWithId ? 0 : form.driverCount} onChange={(e) => setForm({ ...form, driverCount: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>
+              <label className="font-bold text-[#3E4A54]">Auxiliares<input type="number" min="0" disabled={Boolean(form.sharedWithId)} value={form.sharedWithId ? 0 : form.assistantCount} onChange={(e) => setForm({ ...form, assistantCount: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>
+              <label className="font-bold text-[#3E4A54]">Código motivo devolución<input list="return-reasons" value={form.returnReasonCode} onChange={(e) => { const entry = returnReasonEntries.find((item) => item.code === e.target.value); setForm({ ...form, returnReasonCode: e.target.value, ...(entry ? { returnConcept: entry.name, returnArea: entry.description ?? form.returnArea } : {}) }); }} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" /><datalist id="return-reasons">{returnReasonEntries.map((entry) => <option key={entry.id} value={entry.code}>{entry.name}</option>)}</datalist></label>
+              <label className="font-bold text-[#3E4A54]">Concepto devolución<input value={form.returnConcept} onChange={(e) => setForm({ ...form, returnConcept: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>
+              <label className="font-bold text-[#3E4A54]">Área de devolución<input value={form.returnArea} onChange={(e) => setForm({ ...form, returnArea: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>
+              {(["FLETE", "FURGON"].includes(form.truckType)) && <label className="font-bold text-[#3E4A54]">Costo de flete externo<input type="number" min="0" value={form.externalFreightCost} onChange={(e) => setForm({ ...form, externalFreightCost: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-[#D5D0C6] px-3 text-[#1B242C]" /></label>}
+              <label className="font-bold text-[#3E4A54] sm:col-span-2">
                 Inicio / Fin ruta
                 <div className="mt-1 grid grid-cols-2 gap-2">
-                  <input type="time" value={form.routeStart} onChange={(e) => setForm({ ...form, routeStart: e.target.value })} className="h-10 w-full rounded-xl border border-slate-200 px-2 text-[#102A43]" />
-                  <input type="time" value={form.routeEnd} onChange={(e) => setForm({ ...form, routeEnd: e.target.value })} className="h-10 w-full rounded-xl border border-slate-200 px-2 text-[#102A43]" />
+                  <input type="time" value={form.routeStart} onChange={(e) => setForm({ ...form, routeStart: e.target.value })} className="h-10 w-full rounded-xl border border-[#D5D0C6] px-2 text-[#1B242C]" />
+                  <input type="time" value={form.routeEnd} onChange={(e) => setForm({ ...form, routeEnd: e.target.value })} className="h-10 w-full rounded-xl border border-[#D5D0C6] px-2 text-[#1B242C]" />
                 </div>
               </label>
             </div>
-            <div className="mt-4 grid gap-2 rounded-xl bg-[#F6F8FA] p-3 text-xs sm:grid-cols-3 lg:grid-cols-4">
+            <div className="mt-4 grid gap-2 rounded-xl bg-[#F7F4EE] p-3 text-xs sm:grid-cols-3 lg:grid-cols-4">
               <p>Semana: <b>{deliveryPreview.week}</b></p>
               <p>Tiempo total: <b>{formatMinutesToDuration(deliveryPreview.totalMinutes)}</b></p>
               <p>Efectividad: <b>{fmtPct(deliveryPreview.deliveryEffectiveness)}</b></p>
@@ -897,7 +891,7 @@ export function EfectividadView() {
                 } else {
                   createMutation.mutate(payload);
                 }
-              }} disabled={createMutation.isPending || updateMutation.isPending} className="bg-[#102A43] hover:bg-[#183B5A]">
+              }} disabled={createMutation.isPending || updateMutation.isPending} className="bg-[#D9920B] text-[#1B242C] hover:bg-[#C4840A]">
                 <Check className="mr-1.5 h-4 w-4" /> {editingId ? "Guardar corrección" : "Guardar ruta"}
               </Button>
             </div>

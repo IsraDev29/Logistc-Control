@@ -1,11 +1,11 @@
 {
-  "name": "Logistics Control · Centro de control operativo",
-  "short_name": "Logistics Control",
-  "description": "Sistema de control operativo de asistencia, Hino-Flete y efectividad de entrega con modo offline.",
+  "name": "SIGOL · DIANA",
+  "short_name": "SIGOL",
+  "description": "Gestión operativa de asistencia, reparto y flete.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F6F8FA",
-  "theme_color": "#102A43",
+  "background_color": "#E6E1D6",
+  "theme_color": "#1B242C",
   "lang": "es",
   "icons": [
     {
