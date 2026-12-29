@@ -18,6 +18,7 @@ import {
 } from "./_core/trpc";
 import * as db from "./db";
 import { verifyGoogleIdToken } from "./googleOAuth";
+import { buildMetabaseDashboardEmbed, metabaseSiteUrl } from "./_core/metabase";
 
 const hhmmTimeSchema = z
   .string()
@@ -698,6 +699,16 @@ export const appRouter = router({
     }).refine((value) => value.fromDate <= value.toDate, { message: "La fecha inicial debe ser anterior o igual a la final." })).query(({ input, ctx }) =>
       db.getReportData(input, { userId: ctx.user.id, role: ctx.user.role })
     ),
+  }),
+
+  metabase: router({
+    asistencia: auditorOrAdminProcedure.query(async () => {
+      const embed = await buildMetabaseDashboardEmbed("asistencia");
+      return {
+        ...embed,
+        siteUrl: embed.siteUrl || metabaseSiteUrl(),
+      };
+    }),
   }),
 
   ai: router({

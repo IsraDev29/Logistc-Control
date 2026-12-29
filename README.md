@@ -28,7 +28,7 @@ El inicio de sesión sigue usando **Nombre del colaborador**, **Código de traba
 
 ## Reportes
 
-La pantalla Reportes abre Metabase. Las consultas base, con los mismos encabezados y orden de columnas, están en `metabase/reportes-sigol.sql`.
+La pantalla Reportes abre Metabase. Asistencia incrusta el tablero cuando el API tiene `METABASE_URL`, `METABASE_EMBEDDING_SECRET` y `METABASE_DASHBOARD_ASISTENCIA_ID`. El secreto no se expone al navegador. Las consultas base, con los mismos encabezados y orden de columnas, están en `metabase/reportes-sigol.sql`.
 
 ## Despliegue
 

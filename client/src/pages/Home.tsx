@@ -8,6 +8,7 @@ const HinoFleteView = lazy(() => import("@/components/DeliveryAndHinoViews").the
 const AdminDeliveryPlansView = lazy(() => import("@/components/DeliveryPlanViews").then((m) => ({ default: m.AdminDeliveryPlansView })));
 const MyDeliveryPlanView = lazy(() => import("@/components/DeliveryPlanViews").then((m) => ({ default: m.MyDeliveryPlanView })));
 const ReportsView = lazy(() => import("@/components/ReportsView").then((m) => ({ default: m.ReportsView })));
+import { MetabaseAsistenciaEmbed } from "@/components/MetabaseAsistenciaEmbed";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -768,6 +769,7 @@ function AttendanceView({
 
   return (
     <div className="space-y-6">
+      {isStaff && <MetabaseAsistenciaEmbed rows={(filteredRows ?? []) as Array<Record<string, unknown>>} />}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#F0C9CB] bg-[#FFFFFF] p-4 sm:flex-row sm:items-center sm:p-5">
         <div>
           <h2 className="text-[22px] font-bold text-[#3B0709]">
